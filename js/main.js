@@ -6,6 +6,7 @@ import { initGame } from "./feature-game.js";
 import { initSolar } from "./feature-solar.js";
 import { initCalculator } from "./feature-calc.js";
 import { initKnowledge } from "./feature-knowledge.js";
+import { initQuiz } from "./feature-quiz.js";
 
 const root = document.documentElement;
 const themeButton = document.querySelector(".theme-toggle");
@@ -95,4 +96,5 @@ initGame();
 initSolar();
 initCalculator();
 initKnowledge();
+initQuiz();
 initReveal();

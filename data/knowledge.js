@@ -10,7 +10,7 @@ export const ARTICLES = [
       "Tantangannya bukan hanya teknologi. Sumber energi sering berada jauh dari kota, biaya awalnya besar, dan jaringan listrik harus siap menerima daya yang berubah-ubah. Karena itu, beberapa sumber biasanya digabung supaya saling melengkapi."
     ],
     tags: ["energi", "listrik", "surya", "angin", "panas bumi"],
-    waktuBaca: 2,
+    waktuBaca: 1,
     sumber: "Kementerian ESDM, data Desember 2026"
   },
   {
@@ -24,7 +24,7 @@ export const ARTICLES = [
       "Sebelum memasang, hitung dulu kebutuhan listrik bulanan dan luas atap yang tidak terhalang. Kamu bisa mencobanya di simulator panel surya di halaman ini."
     ],
     tags: ["surya", "listrik", "atap", "inverter", "hemat"],
-    waktuBaca: 2
+    waktuBaca: 1
   },
   {
     id: "memilah-dari-rumah",
@@ -37,7 +37,7 @@ export const ARTICLES = [
       "Tentukan juga ke mana hasilnya pergi. Organik ke komposter, bahan daur ulang ke bank sampah, residu ke petugas kebersihan, dan B3 ke tempat pengumpulan khusus."
     ],
     tags: ["sampah", "plastik", "kompos", "daur ulang", "b3"],
-    waktuBaca: 2
+    waktuBaca: 1
   },
   {
     id: "kompos-dapur",
@@ -50,7 +50,7 @@ export const ARTICLES = [
       "Hindari daging, minyak, dan susu untuk komposter rumahan karena mengundang tikus dan lalat. Kompos yang matang berwarna gelap, remah, dan berbau seperti tanah."
     ],
     tags: ["kompos", "organik", "pupuk", "dapur"],
-    waktuBaca: 2
+    waktuBaca: 1
   },
   {
     id: "perubahan-iklim",
@@ -63,7 +63,7 @@ export const ARTICLES = [
       "Mengurangi pemakaian listrik yang tidak perlu, beralih ke energi terbarukan, memakai transportasi umum, dan mengurangi sampah makanan adalah langkah yang saling mendukung."
     ],
     tags: ["iklim", "emisi", "karbon", "suhu", "energi"],
-    waktuBaca: 2
+    waktuBaca: 1
   },
   {
     id: "polusi-air-udara",
@@ -76,7 +76,7 @@ export const ARTICLES = [
       "Langkah kecil yang berdampak antara lain memakai deterjen secukupnya, mengumpulkan jelantah, tidak membakar sampah, dan memilih berjalan kaki atau bersepeda untuk jarak dekat."
     ],
     tags: ["polusi", "air", "udara", "sungai", "kesehatan"],
-    waktuBaca: 2
+    waktuBaca: 1
   },
   {
     id: "hemat-listrik",
@@ -89,7 +89,7 @@ export const ARTICLES = [
       "Rumah pintar membantu lewat sensor gerak dan pengatur waktu, tetapi alat paling canggih tetap kalah oleh kebiasaan mematikan lampu saat keluar ruangan."
     ],
     tags: ["listrik", "hemat", "led", "rumah pintar"],
-    waktuBaca: 2
+    waktuBaca: 1
   },
   {
     id: "inovasi-plastik",
@@ -102,7 +102,7 @@ export const ARTICLES = [
       "Daur ulang bukan alasan untuk memakai plastik sebanyak mungkin. Urutan yang paling baik tetap mengurangi, memakai ulang, baru mendaur ulang."
     ],
     tags: ["plastik", "daur ulang", "inovasi", "sampah"],
-    waktuBaca: 2
+    waktuBaca: 1
   }
 ];
 
