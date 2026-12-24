@@ -1,6 +1,6 @@
 import {
-  add, box, createGrass, createPalm, createPine, createTree, cylinder, group, instances, lathe, linear, metal, paint,
-  pipe, roundedBox, turfMaterial
+  add, box, createGrass, createHouse, createPalm, createPine, createTree, cylinder, earthMaterial, group, instances, linear,
+  paint, roundedBox, turfMaterial
 } from "../models.js";
 
 export function createSlab(parent, width, depth, height, material, y = 0, radius = 0.5) {
@@ -9,8 +9,8 @@ export function createSlab(parent, width, depth, height, material, y = 0, radius
 
 export function createGround(parent, width = 7.4, depth = 5) {
   createSlab(parent, width, depth, 0.3, turfMaterial(), -0.15);
-  createSlab(parent, width - 0.08, depth - 0.08, 0.42, paint("#8a6242", { roughness: 1 }), -0.42);
-  createSlab(parent, width - 0.3, depth - 0.3, 0.3, paint("#6c4d37", { roughness: 1 }), -0.68);
+  createSlab(parent, width - 0.08, depth - 0.08, 0.42, earthMaterial("#a3754f"), -0.42);
+  createSlab(parent, width - 0.3, depth - 0.3, 0.3, earthMaterial("#80593f"), -0.68);
 }
 
 export function createFlow(parent, points, count, color, size) {
@@ -52,44 +52,50 @@ export function createSteam(parent, position, count, size, rise, color = "#fffff
   };
 }
 
-export function createPylon(parent, x, z, height = 1.9) {
-  const pylon = group(parent, [x, 0, z]);
-  const steel = metal("#8d999b", 0.5);
-  [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => add(pylon, cylinder(0.012, 0.018, height, 6), steel, [sx * 0.11, height / 2, sz * 0.11], [-sz * 0.095, 0, sx * 0.095])));
-  for (let level = 1; level < 5; level += 1) {
-    const y = (height / 5) * level;
-    const half = 0.2 * (1 - level / 6) + 0.02;
-    [-1, 1].forEach((sign) => {
-      add(pylon, box(half * 2, 0.012, 0.012), steel, [0, y, sign * half * 0.9]);
-      add(pylon, box(0.012, 0.012, half * 2), steel, [sign * half * 0.9, y, 0]);
-      add(pylon, cylinder(0.006, 0.006, Math.hypot(half * 2, height / 5), 5), steel, [0, y + height / 10, sign * half * 0.8], [0, 0, sign * Math.atan((half * 2) / (height / 5))]);
-    });
-  }
-  [0.78, 0.96].forEach((ratio) => {
-    add(pylon, box(0.8 - ratio * 0.2, 0.025, 0.03), steel, [0, height * ratio, 0]);
-    [-1, 1].forEach((sign) => add(pylon, cylinder(0.018, 0.018, 0.09, 8), paint("#7b4a3a"), [sign * (0.36 - ratio * 0.09), height * ratio - 0.055, 0]));
-  });
-  return pylon;
+export function createWorker(parent, position, rotation = 0, vest = "#f08a24", size = 1) {
+  const worker = group(parent, position, [0, rotation, 0]);
+  worker.scale.setScalar(size);
+  const trousers = paint("#2f4858");
+  const skin = paint("#c98d62");
+  const boots = paint("#2b2521");
+  const limb = (x, y, z, length, material, end) => {
+    const joint = group(worker, [x, y, z]);
+    add(joint, cylinder(0.016, 0.014, length, 8), material, [0, -length / 2, 0]);
+    add(joint, end === boots ? roundedBox(0.03, 0.022, 0.05, 0.008) : new THREE.SphereGeometry(0.015, 8, 6), end, [0, -length, end === boots ? 0.008 : 0]);
+    return joint;
+  };
+  const legs = [-0.021, 0.021].map((x) => limb(x, 0.14, 0, 0.13, trousers, boots));
+  const arms = [-0.052, 0.052].map((x) => limb(x, 0.235, 0, 0.1, paint(vest), skin));
+  add(worker, roundedBox(0.086, 0.115, 0.054, 0.018), paint(vest), [0, 0.19, 0]);
+  add(worker, box(0.088, 0.012, 0.056), paint("#f7f3d0", { roughness: 0.4 }), [0, 0.175, 0]);
+  add(worker, new THREE.SphereGeometry(0.032, 16, 12), skin, [0, 0.282, 0]);
+  add(worker, new THREE.SphereGeometry(0.036, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), paint("#f5c518", { roughness: 0.35 }), [0, 0.288, 0]);
+  add(worker, cylinder(0.044, 0.044, 0.006, 18), paint("#f5c518", { roughness: 0.35 }), [0, 0.288, 0.008]);
+  const swing = (time, amount) => {
+    const angle = Math.sin(time * 6) * 0.6 * amount;
+    legs[0].rotation.x = angle;
+    legs[1].rotation.x = -angle;
+    arms[0].rotation.x = -angle;
+    arms[1].rotation.x = angle;
+  };
+  return { worker, moving: [worker, ...legs, ...arms], swing };
 }
 
-export function createCable(parent, from, to, sag = 0.18) {
-  const middle = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 - sag, (from[2] + to[2]) / 2];
-  const cable = pipe([from, middle, to], 0.008, paint("#2c3a3a"), parent, 20);
-  cable.castShadow = false;
-}
-
-export function createTransformer(parent, x, z, rotation = 0) {
-  const unit = group(parent, [x, 0, z], [0, rotation, 0]);
-  const body = paint("#5d8577", { roughness: 0.55 });
-  add(unit, box(0.66, 0.06, 0.5), paint("#aab0aa"), [0, 0.03, 0]);
-  add(unit, roundedBox(0.46, 0.42, 0.32, 0.03), body, [0, 0.27, 0]);
-  [-1, 1].forEach((side) => {
-    for (let fin = 0; fin < 6; fin += 1) add(unit, box(0.012, 0.3, 0.07), body, [-0.18 + fin * 0.072, 0.27, side * 0.19]);
-  });
-  [-0.13, 0, 0.13].forEach((offset) => {
-    add(unit, lathe([[0.03, 0], [0.03, 0.02], [0.015, 0.03], [0.028, 0.05], [0.014, 0.06], [0.026, 0.08], [0.012, 0.09], [0.012, 0.13], [0, 0.13]], 14), paint("#8d4a35", { roughness: 0.35 }), [offset, 0.48, 0]);
-  });
-  return unit;
+export function createCustomer(parent, x, z, rotation = 0, size = 0.42) {
+  const house = createHouse({ width: 1.5, depth: 1.15, wall: 0.76 });
+  house.group.position.set(x, 0, z);
+  house.group.rotation.y = rotation;
+  house.group.scale.setScalar(size);
+  parent.add(house.group);
+  let glow = 0;
+  return {
+    entry: [x, 0.98 * size, z + 0.5 * size],
+    update(delta, power) {
+      glow += (power - glow) * Math.min(delta * 1.2, 1);
+      house.windowGlass.emissiveIntensity = glow * 1.3;
+      house.lamp.emissiveIntensity = glow * 2.4;
+    }
+  };
 }
 
 export function plantTrees(parent, list) {
