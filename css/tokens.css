@@ -1,0 +1,82 @@
+@property --sky-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #a9dcf0;
+}
+
+@property --sky-bot {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f1f7e8;
+}
+
+:root {
+  color-scheme: light;
+
+  --bg: #eef5f2;
+  --card: #ffffff;
+  --ink: #12322b;
+  --mut: #4c665f;
+  --line: #c5d8d1;
+  --leaf: #17704f;
+  --on: #ffffff;
+  --sun: #f2b705;
+  --sky-top: #a9dcf0;
+  --sky-bot: #f1f7e8;
+
+  --hero: #0f3d31;
+  --hero-ink: #f1f8f4;
+  --hero-mut: #b9d3c8;
+  --sun-ink: #2b2100;
+  --tint: #dfece6;
+  --good: #1f7a43;
+  --good-bg: #e0f2e5;
+  --bad: #b23322;
+  --bad-bg: #fbe7e3;
+
+  --organik: #3d9a50;
+  --daur-ulang: #e3a800;
+  --residu: #6d7479;
+  --b3: #c8412f;
+
+  --font-head: "Bricolage Grotesque", "Trebuchet MS", sans-serif;
+  --font-body: "Public Sans", "Segoe UI", sans-serif;
+
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 24px;
+
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --fast: 160ms;
+  --slow: 520ms;
+
+  --shadow-pop: 0 18px 48px rgba(12, 40, 33, 0.2);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0f201c;
+  --card: #172d27;
+  --ink: #e6f2ed;
+  --mut: #a3bdb5;
+  --line: #2e4a42;
+  --leaf: #5fc79b;
+  --on: #08201a;
+  --sky-top: #13293d;
+  --sky-bot: #1b3b34;
+
+  --hero: #0b2c24;
+  --tint: #1f3a33;
+  --good: #7ed69c;
+  --good-bg: #17402a;
+  --bad: #ff9d8d;
+  --bad-bg: #4a231d;
+
+  --organik: #55b569;
+  --daur-ulang: #f0bd2c;
+  --residu: #98a2a8;
+  --b3: #e66a58;
+
+  --shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.45);
+}

@@ -1,0 +1,20 @@
+export const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+export const formatNumber = (value, digits = 0) =>
+  value.toLocaleString("id-ID", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+export const formatRupiah = (value) => `Rp${formatNumber(Math.round(value))}`;
+
+export const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+export function initReveal() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    });
+  }, { rootMargin: "0px 0px -8% 0px" });
+
+  document.querySelectorAll(".reveal").forEach((element) => observer.observe(element));
+}
