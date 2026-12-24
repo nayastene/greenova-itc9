@@ -100,14 +100,15 @@ Setelah itu buka `http://localhost:5500`. Koneksi internet diperlukan untuk memu
 - Adegan 3D baru dimuat saat mendekati layar dan berhenti saat tidak terlihat.
 - Jika perangkat tidak mendukung WebGL, materi dan perhitungan tetap bisa dipakai.
 
-## Tim
+## Tim dan kontribusi
 
-| Nama | Peran |
+Tim mengembangkan situs ini dari [prototipe GREENOVA](https://inquisitive-taffy-e31fe1.netlify.app/) yang sudah memuat game pilah sampah, simulator panel surya, kalkulator listrik rumah, dan kuis.
+
+| Peran | Kontribusi |
 | --- | --- |
-| _isi nama_ | _isi peran_ |
-| _isi nama_ | _isi peran_ |
-| _isi nama_ | _isi peran_ |
+| Konsep dan desain (1 anggota) | Menentukan konsep situs, meriset materi, merancang tampilan dan visualisasi, serta mengarahkan penerapan desain. |
+| Informasi dan prototipe (2 anggota) | Bersama-sama menyusun informasi edukatif dan membangun prototipe situs. |
 
 ## Pernyataan penggunaan AI
 
-Pengembangan karya ini dibantu Claude, asisten AI dari Anthropic, untuk penulisan kode dan penyusunan model 3D.
+Tim menggunakan Claude dari Anthropic untuk menghasilkan kode situs dalam repositori ini berdasarkan prototipe dan arahan desain tim. Kode tersebut mencakup pembuatan model 3D, penerapan interaksi pengguna, dan penyempurnaan tampilan situs.
