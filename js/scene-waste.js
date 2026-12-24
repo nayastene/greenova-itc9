@@ -119,6 +119,47 @@ function createPark(root) {
   return trees;
 }
 
+function createPigeon(parent, x, z, rotation, tone) {
+  const bird = group(parent, [x, 0, z], [0, rotation, 0]);
+  const feather = paint(tone, { roughness: 0.85 });
+  const leg = paint("#e0785a");
+  add(bird, new THREE.SphereGeometry(0.1, 20, 14).scale(1.45, 0.9, 0.85), feather, [0, 0.16, 0], [0, 0, 0.2]);
+  add(bird, new THREE.ConeGeometry(0.05, 0.2, 10).scale(1, 1, 0.55), feather, [-0.18, 0.13, 0], [0, 0, 1.4]);
+  [-1, 1].forEach((side) => {
+    add(bird, new THREE.SphereGeometry(0.08, 14, 10).scale(1.5, 0.65, 0.3), paint("#7d8b96"), [-0.03, 0.17, side * 0.075], [0, 0, 0.15]);
+    add(bird, cylinder(0.007, 0.007, 0.09, 6), leg, [0.01, 0.045, side * 0.03]);
+    add(bird, box(0.05, 0.008, 0.03), leg, [0.025, 0.004, side * 0.03]);
+  });
+  const head = group(bird, [0.1, 0.2, 0]);
+  add(head, cylinder(0.034, 0.05, 0.11, 14), paint("#3f8f7a", { roughness: 0.4 }), [0.02, 0.03, 0], [0, 0, -0.3]);
+  add(head, new THREE.SphereGeometry(0.046, 16, 12), feather, [0.045, 0.1, 0]);
+  add(head, new THREE.ConeGeometry(0.014, 0.05, 8), paint("#4a4038"), [0.1, 0.095, 0], [0, 0, -Math.PI / 2]);
+  [-1, 1].forEach((side) => add(head, new THREE.SphereGeometry(0.008, 8, 6), paint("#1d2426"), [0.063, 0.11, side * 0.038]));
+  return { bird, head, x, z, rotation };
+}
+
+function createLeafFall(parent) {
+  const random = createRandom(271);
+  const tones = ["#c9873a", "#d9b24a", "#8fae4a"];
+  const leaves = Array.from({ length: 16 }, (_, index) => ({ x: (random() > 0.5 ? 1 : -1) * (2.6 + random() * 3.4), z: -1.8 + random() * 1.6, start: random() * 9, color: tones[index % 3], position: [0, -50, 0] }));
+  const shape = new THREE.SphereGeometry(0.07, 8, 4).scale(1, 0.12, 0.55);
+  const mesh = instances(parent, shape, paint("#ffffff"), leaves);
+  const helper = new THREE.Object3D();
+  return (time) => {
+    leaves.forEach(({ x, z, start }, index) => {
+      const age = (time + start) % 9;
+      const fall = Math.min(age / 6, 1);
+      const sway = 1 - fall * 0.9;
+      helper.position.set(x + Math.sin(age * 1.8 + index) * 0.4 * sway, 3.7 * (1 - fall) + 0.02, z + fall * 1.5);
+      helper.rotation.set(Math.sin(age * 2.4) * sway, age * sway, Math.cos(age * 2) * 0.8 * sway);
+      helper.scale.setScalar(Math.max(Math.min(age * 2, (9 - age) * 1.5, 1), 0.0001));
+      helper.updateMatrix();
+      mesh.setMatrixAt(index, helper.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+}
+
 export function createWasteScene(container, categories, onChoose) {
   const stage = createStage(container, {
     label: "Game pilah sampah 3D. Seret sampah ke tong, atau klik tongnya.",
@@ -140,7 +181,9 @@ export function createWasteScene(container, categories, onChoose) {
     root.add(model.bin);
     return model;
   });
-  bake(root, [...crownsOf(trees), ...bins.map(({ bin }) => bin), ...bins.map(({ lid }) => lid)]);
+  const pigeons = [[4.3, 1.5, 2.6, "#a9b4bd"], [3.75, 1.95, 0.5, "#c9ced1"], [-4.3, 1.4, 0.3, "#9aa6b0"]].map(([x, z, turn, tone]) => createPigeon(root, x, z, turn, tone));
+  const dropLeaves = createLeafFall(root);
+  bake(root, [...crownsOf(trees), ...pigeons.map(({ head }) => head), ...pigeons.map(({ bird }) => bird), ...bins.map(({ bin }) => bin), ...bins.map(({ lid }) => lid)]);
 
   const clouds = [[-5.2, 5.1, -9, 1.3], [4.6, 5.6, -10, 1.5]].map(([x, y, z, size]) => {
     const cloud = createCloud(size);
@@ -298,6 +341,18 @@ export function createWasteScene(container, categories, onChoose) {
       bin.position.y = damp(bin.position.y, hovered === id || target === model ? 0.1 : 0, 10, realDelta);
     });
     animateSway(trees, time);
+    dropLeaves(time);
+    pigeons.forEach(({ bird, head, x, z, rotation }, index) => {
+      const cycle = (time * 0.32 + index * 0.37) % 1;
+      const pecking = cycle < 0.45;
+      const walk = Math.max((cycle - 0.45) / 0.55, 0);
+      const step = Math.sin(walk * Math.PI * 2) * 0.28;
+      bird.position.x = x + Math.cos(rotation) * step;
+      bird.position.z = z - Math.sin(rotation) * step;
+      bird.rotation.y = rotation + Math.sin(walk * Math.PI) * 0.8;
+      head.rotation.z = pecking ? -Math.max(Math.sin(cycle * 42), 0) * 1.25 : 0;
+      head.position.x = 0.1 + (pecking ? 0 : Math.sin(time * 9) * 0.015);
+    });
     clouds.forEach(({ cloud, x }, index) => { cloud.position.x = x + Math.sin(time * 0.08 + index * 2) * 1.4; });
   }
 
