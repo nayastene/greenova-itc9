@@ -1,4 +1,4 @@
-import { initReveal, reducedMotion } from "./ui.js";
+import { initReveal, isNightInWib, reducedMotion } from "./ui.js";
 import { initHero } from "./feature-hero.js";
 import { initEnergy } from "./feature-energy.js";
 import { initWaste } from "./feature-waste.js";
@@ -13,7 +13,6 @@ const themeButton = document.querySelector(".theme-toggle");
 const navbar = document.querySelector(".navbar");
 const menu = document.querySelector(".nav-links");
 const menuButton = document.querySelector(".menu-toggle");
-const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 
 function applyTheme(theme) {
   root.dataset.theme = theme;
@@ -44,12 +43,12 @@ function toggleTheme() {
 }
 
 function initTheme() {
-  const saved = localStorage.getItem("greenova-theme");
-  applyTheme(saved || (systemDark.matches ? "dark" : "light"));
+  const themeNow = () => localStorage.getItem("greenova-theme") || (isNightInWib() ? "dark" : "light");
+  applyTheme(themeNow());
   themeButton.addEventListener("click", toggleTheme);
-  systemDark.addEventListener("change", (event) => {
-    if (!localStorage.getItem("greenova-theme")) applyTheme(event.matches ? "dark" : "light");
-  });
+  setInterval(() => {
+    if (themeNow() !== root.dataset.theme) applyTheme(themeNow());
+  }, 30000);
 }
 
 function setMenu(open) {

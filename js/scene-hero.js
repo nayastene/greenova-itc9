@@ -576,19 +576,19 @@ export function createHeroScene(container, getHour) {
     const dusk = smooth(-0.2, 0.05, altitude) * (1 - smooth(0.1, 0.55, altitude));
     night = 1 - day;
 
-    sunBall.position.set(-Math.cos(angle) * 9.4, altitude * 6.4 - 0.4, -7);
+    sunBall.position.set(-Math.cos(angle) * 6.9, altitude * 5.3 - 0.2, -7);
     sunBall.visible = altitude > -0.35;
     const moonAngle = angle - Math.PI;
-    moon.position.set(-Math.cos(moonAngle) * 7.6, Math.sin(moonAngle) * 5.8 + 0.6, -7);
+    moon.position.set(-Math.cos(moonAngle) * 6.4, Math.sin(moonAngle) * 4.6 + 0.6, -7);
     moon.visible = Math.sin(moonAngle) > -0.35;
     stars.material.opacity = night * 0.9;
 
     if (day > 0.02) sun.position.set(-Math.cos(angle) * 9, Math.max(altitude, 0.16) * 11, 6.5);
     else sun.position.set(-5, 9, 6);
     sun.color.copy(palette.day).lerp(palette.dusk, dusk * 0.85).lerp(palette.night, night);
-    sun.intensity = 0.75 + day * 1.4 + dusk * 0.2;
-    sky.intensity = 0.22 + day * 0.33;
-    renderer.toneMappingExposure = 0.42 + day * 0.5 + dusk * 0.12;
+    sun.intensity = 0.75 + day * 1.08 + dusk * 0.2;
+    sky.intensity = 0.22 + day * 0.12;
+    renderer.toneMappingExposure = 0.42 + day * 0.27 + dusk * 0.18;
 
     house.windowGlass.emissiveIntensity = night * 3.4;
     house.lamp.emissiveIntensity = night * 6;
@@ -604,7 +604,8 @@ export function createHeroScene(container, getHour) {
   }
 
   function update(delta, time, realDelta) {
-    hour = damp(hour, getHour(), 5, realDelta);
+    const gap = ((getHour() - hour + 36) % 24) - 12;
+    hour = (hour + damp(0, gap, 5, realDelta) + 24) % 24;
     updateLight();
     const { wind } = islandPower(hour);
     turbines.forEach(({ rotor }, index) => { rotor.rotation.z -= delta * wind * (0.36 + index * 0.08); });

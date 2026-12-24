@@ -323,6 +323,10 @@
   transition: transform var(--fast) var(--ease), background-color var(--fast) linear;
 }
 
+.stage:not(.is-ready) .stage-pin {
+  visibility: hidden;
+}
+
 .stage-pin:hover::before {
   transform: scale(1.16);
 }
@@ -507,6 +511,53 @@
 .time-power strong {
   color: var(--hero-ink);
   font-weight: 600;
+}
+
+.time-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.live-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--range-rest);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--hero-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.live-button::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--range-rest);
+  content: "";
+  transition: background-color 0.2s;
+}
+
+.live-button:hover {
+  background: rgba(241, 248, 244, 0.1);
+}
+
+.live-button[aria-pressed="true"] {
+  border-color: transparent;
+  background: rgba(241, 248, 244, 0.12);
+}
+
+.live-button[aria-pressed="true"]::before {
+  background: #f2b705;
 }
 
 @media (max-width: 860px) {

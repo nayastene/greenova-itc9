@@ -7,6 +7,10 @@ export const formatRupiah = (value) => `Rp${formatNumber(Math.round(value))}`;
 
 export const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
+export const wibHour = () => (Date.now() / 3600000 + 7) % 24;
+
+export const isNightInWib = () => wibHour() < 5.75 || wibHour() >= 18;
+
 export function initReveal() {
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
