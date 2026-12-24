@@ -1,8 +1,10 @@
 import {
-  add, animateSway, bake, box, createRandom, crownsOf, cylinder, drawTexture, glass, group, instances, lathe, linear, metal,
-  paint, pipe, roughen
+  add, animateSway, bake, box, createRandom, crownsOf, cylinder, drawTexture, earthMaterial, glass, group, instances, lathe, linear, metal,
+  paint, pipe, rod, roughen, turfMaterial
 } from "../models.js";
-import { createFlow, createSteam, createPylon, plantTrees, scatterGrass } from "./parts.js";
+import { createPole, createPowerLines, createPylon, createTransformer, createWallBushings } from "./grid.js";
+import { createHall } from "./hall.js";
+import { createCustomer, createFlow, createSteam, createWorker, plantTrees, scatterGrass } from "./parts.js";
 import { damp } from "../three-utils.js";
 
 export function buildGeothermal(root) {
@@ -10,7 +12,7 @@ export function buildGeothermal(root) {
   const depth = 3.6;
   const wave = (level, x) => Math.sin(x * 0.9 + level * 1.7) * 0.09 + Math.sin(x * 2.1 + level) * 0.035;
   const layers = [
-    [0, -0.18, "#64a344"], [-0.18, -0.5, "#8d6644"], [-0.5, -1.0, "#a98d6b"], [-1.0, -1.72, "#6f7f86"], [-1.72, -2.25, "#5b4a4a"], [-2.25, -2.75, "#3a2525"]
+    [0, -0.18, "#64a344"], [-0.18, -0.5, "#a5774f"], [-0.5, -1.0, "#c4a57e"], [-1.0, -1.72, "#83959d"], [-1.72, -2.25, "#6d5959"], [-2.25, -2.75, "#3a2525"]
   ];
   layers.forEach(([top, bottom, color], index) => {
     const points = [];
@@ -23,7 +25,7 @@ export function buildGeothermal(root) {
       points.push(new THREE.Vector2(x, bottom + (index === 5 ? 0 : wave(index + 1, x))));
     }
     const geometry = new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth, bevelEnabled: false });
-    add(root, geometry, paint(color, { roughness: 1 }), [0, 0, -depth / 2]);
+    add(root, geometry, index === 0 ? turfMaterial() : earthMaterial(color, 0.55), [0, 0, -depth / 2]);
   });
   const front = depth / 2;
   const random = createRandom(64);
@@ -117,13 +119,7 @@ export function buildGeothermal(root) {
   const steamFlow = createFlow(root, steamRoute.map(([x, y, z]) => [x, y, z + 0.062]), 12, "#ffb27a", 0.03);
 
   const hall = group(root, [0.75, 0, 0.2]);
-  add(hall, box(1.5, 0.08, 1.15), paint("#8f9a95"), [0, 0.04, 0]);
-  add(hall, box(1.45, 0.92, 0.05), paint("#e9e2d2"), [0, 0.52, -0.52]);
-  const shell = add(hall, box(1.44, 0.9, 1.05), glass("#d9f1f3", 0.16), [0, 0.52, 0]);
-  shell.castShadow = false;
-  const roof = add(hall, cylinder(0.62, 0.62, 1.56, 28, false), paint("#38786a"), [0, 0.82, -0.2], [0, 0, Math.PI / 2]);
-  roof.scale.set(0.34, 1, 0.72);
-  roof.position.y = 1.0;
+  add(hall, box(1.15, 0.2, 0.36), paint("#c3c7c0"), [0.08, 0.16, 0.18]);
   const turbine = group(hall, [-0.25, 0.42, 0.18]);
   add(turbine, cylinder(0.026, 0.026, 1, 14), metal(), [0.25, 0, 0], [0, 0, Math.PI / 2]);
   for (let stage = 0; stage < 5; stage += 1) {
@@ -153,22 +149,43 @@ export function buildGeothermal(root) {
   });
 
   const volcano = group(root, [-1.75, 0, -1.0]);
-  add(volcano, roughen(new THREE.CylinderGeometry(0.24, 1.35, 1.75, 34, 9), 0.05, 6).scale(1, 1, 0.58), paint("#7c7166", { flatShading: true, roughness: 1 }), [0, 0.85, 0]);
-  add(volcano, roughen(new THREE.CylinderGeometry(0.95, 1.42, 0.62, 34, 4), 0.045, 2).scale(1, 1, 0.6), paint("#5d9a45", { flatShading: true, roughness: 1 }), [0, 0.28, 0]);
+  add(volcano, roughen(new THREE.CylinderGeometry(0.24, 1.35, 1.75, 40, 14), 0.075, 6).scale(1, 1, 0.58), earthMaterial("#94877a", 2.4), [0, 0.85, 0]);
+  add(volcano, roughen(new THREE.CylinderGeometry(1.08, 1.5, 0.62, 40, 5), 0.045, 2).scale(1, 1, 0.57), turfMaterial(3), [0, 0.28, 0]);
   add(volcano, cylinder(0.2, 0.2, 0.05, 24), new THREE.MeshBasicMaterial({ color: linear("#ff7a2a"), toneMapped: false }), [0, 1.68, 0]).scale.z = 0.6;
   const smoke = createSteam(root, [-1.75, 1.75, -1.0], 7, 0.17, 1.1, "#dfe3e0");
-  const trees = plantTrees(root, [["pine", -3.25, 0.2, 0.85], ["tree", -3.05, 0.95, 0.7], ["pine", -2.75, -1.35, 0.75], ["tree", 0.25, -1.4, 0.8], ["pine", 3.3, 0.3, 0.75]]);
-  createPylon(root, 1.35, -1.35, 1.9);
+  const trees = plantTrees(root, [["pine", -3.25, 0.2, 0.85], ["tree", -3.05, 0.95, 0.7], ["pine", -2.75, -1.35, 0.75], ["tree", 0.25, -1.4, 0.8], ["pine", 3.35, -1.35, 0.75]]);
+  const hallDetail = createHall(root, { position: [0.75, 0, 0.15], width: 1.5, depth: 1.2, height: 0.98, label: "PLTP" });
+  const transformer = createTransformer(root, [1.92, 0, 0.75], 0, 0.8);
+  const { hooks } = createPylon(root, [3.0, 0, 0.3], 1.85, Math.PI * 1.25);
+  const wallPoints = createWallBushings(root, [1.535, 0.62, 0.4], Math.PI / 2, 0.1);
+  const customer = createCustomer(root, 3.2, 1.35, -0.2, 0.36);
+  const pole = createPole(root, [3.4, 0, 1.0], 0.85, Math.PI, true);
+  const electricity = createPowerLines(root, [
+    [{ path: [[1.36, 0.42, 0.38], [1.45, 0.5, 0.4], [1.49, 0.62, 0.4]] }],
+    wallPoints.map((point, index) => [point, transformer.low[2 - index], 0.05]),
+    hooks.map((hook, index) => [transformer.high[index], hook, 0.07]),
+    hooks.map((hook, index) => [hook, pole.hooks[index], 0.05]),
+    [[pole.hooks[1], customer.entry, 0.04]]
+  ]);
+  const operator = createWorker(root, [-1.05, 0, 1.45], -1.2, "#c8e04a");
+  const inspector = createWorker(root, [1.45, 0, 1.35], 0.4);
+
+  [[-1.45, 0.72], [-1.45, 0.52], [0.0, 0.15], [2.1, 0.2], [2.45, 0.6], [2.45, 1.0]].forEach(([x, z]) => {
+    const top = x === 0 ? 1.44 : 0.3;
+    if (x !== 0) [-0.05, 0.05].forEach((offset) => rod(root, [x + offset, 0, z], [x + offset * 0.4, top, z], 0.01, metal("#7f8b8e")));
+  });
+  [[-1.45, 0.36, 1.2, 0], [-1.45, 0.78, 0.72, 0], [-0.3, 1.5, 0.15, 1], [-1.12, 0.42, 0.15, 1]].forEach(([x, y, z, turn]) => add(root, new THREE.TorusGeometry(0.062, 0.011, 8, 22), metal("#9aa9ad"), [x, y, z], [0, turn * Math.PI / 2, 0]));
 
   let spin = 0;
-  bake(root, [...crownsOf(trees), turbine, ...fans, ...valves, magma]);
+  bake(root, [...crownsOf(trees), ...hallDetail.moving, ...operator.moving, ...inspector.moving, turbine, ...fans, ...valves, magma]);
   return {
     pins: [
       { at: [0.4, -2.45, front + 0.1], title: "Sumber panas", text: "Magma dan batuan di sekitarnya memanaskan lapisan di atasnya selama ribuan tahun." },
       { at: [-0.35, -1.4, front + 0.12], title: "Reservoir air panas", text: "Air hujan yang meresap terperangkap di lapisan ini, lalu menjadi sangat panas dan bertekanan." },
       { at: [-1.45, -0.4, front + 0.12], title: "Sumur produksi", text: "Sumur ini membawa uap dan air panas naik ke permukaan." },
       { at: [2.45, -0.5, front + 0.12], title: "Sumur injeksi", text: "Air yang sudah dingin dimasukkan kembali ke bumi supaya reservoir tidak habis." },
-      { at: [0.75, 0.85, 0.7], title: "Turbin uap", text: "Uap memutar sudu turbin. Generator hijau di sampingnya menghasilkan listrik." }
+      { at: [0.75, 0.55, 0.85], title: "Turbin uap", text: "Uap memutar sudu turbin. Generator hijau di sampingnya menghasilkan listrik." },
+      { at: [3.0, 1.0, 0.36], title: "Jaringan listrik", text: "Dari generator, listrik lewat trafo dan tiang transmisi, lalu masuk ke rumah. Lampunya menyala sesuai daya." }
     ],
     glow: { color: "#ff6a1f", at: [0, -2.3, front + 0.9], strength: (level, time) => 1.5 + Math.sin(time * 1.7) * 0.35 },
     update({ delta, time, level, power }) {
@@ -183,6 +200,13 @@ export function buildGeothermal(root) {
       smoke(delta, 0.5);
       valves.forEach((valve) => { valve.rotation.z = damp(valve.rotation.z, level * 6, 3, delta); });
       lava.offset.x = time * 0.012;
+      electricity(delta, power);
+      hallDetail.update(time, power);
+      customer.update(delta, power);
+      operator.worker.rotation.y = -1.2 + Math.sin(time * 0.5) * 0.25;
+      inspector.worker.position.x = 1.3 + Math.sin(time * 0.3) * 0.4;
+      inspector.worker.rotation.y = Math.cos(time * 0.3) > 0 ? Math.PI / 2 : -Math.PI / 2;
+      inspector.swing(time, Math.min(Math.abs(Math.cos(time * 0.3)) * 3, 1));
       bubbles.forEach((bubble, index) => {
         const ratio = (time * 0.16 + index / bubbles.length) % 1;
         bubble.position.set(-2.1 + ((index * 0.618) % 1) * 4.2, -1.56 + ratio * 0.32, front + 0.045);
