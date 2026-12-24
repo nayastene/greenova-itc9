@@ -75,6 +75,48 @@
           <h2>Energi terbarukan</h2>
           <p>Pilih satu sumber energi, atur kekuatannya, lalu lihat bagaimana gerak alam berubah menjadi listrik.</p>
         </header>
+
+        <div class="pills" id="energy-tabs" role="group" aria-label="Pilih sumber energi"></div>
+
+        <div class="energy-layout">
+          <div class="stage energy-stage" id="energy-stage">
+            <p class="stage-message">Menyiapkan model 3D</p>
+          </div>
+          <div class="energy-side">
+            <div class="energy-intro">
+              <h3 id="energy-name"></h3>
+              <p class="lead" id="energy-tagline"></p>
+            </div>
+            <div class="energy-control">
+              <div class="control-head">
+                <label for="energy-level" id="energy-level-label"></label>
+                <output id="energy-value" for="energy-level"></output>
+              </div>
+              <input class="range" id="energy-level" type="range">
+              <div class="power">
+                <span class="power-label">Daya listrik</span>
+                <strong id="energy-power">0%</strong>
+                <span class="meter"><span id="energy-meter"></span></span>
+              </div>
+              <p class="note" id="energy-note" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="energy-detail" id="energy-detail" aria-live="polite"></div>
+
+        <div class="block reveal">
+          <h3 class="block-title">Perbandingan sumber energi</h3>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Tabel perbandingan sumber energi">
+            <table class="table">
+              <thead>
+                <tr><th scope="col">Sumber</th><th scope="col">Ketersediaan</th><th scope="col">Skala</th><th scope="col">Biaya awal</th><th scope="col">Tantangan utama</th></tr>
+              </thead>
+              <tbody id="energy-table"></tbody>
+            </table>
+          </div>
+          <p class="note">Perbandingan kualitatif yang disederhanakan. Kondisi nyata bergantung pada lokasi.</p>
+        </div>
       </div>
     </section>
 
