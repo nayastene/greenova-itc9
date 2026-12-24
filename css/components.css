@@ -809,3 +809,156 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.waste-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.waste-card {
+  --kind: var(--organik);
+  --kind-ink: #ffffff;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--card);
+}
+
+[data-kind="organik"] {
+  --kind: #2f8042;
+  --kind-ink: #ffffff;
+}
+
+[data-kind="daur-ulang"] {
+  --kind: #e3a800;
+  --kind-ink: #2b2100;
+}
+
+[data-kind="residu"] {
+  --kind: #616a70;
+  --kind-ink: #ffffff;
+}
+
+[data-kind="b3"] {
+  --kind: #bd3a28;
+  --kind-ink: #ffffff;
+}
+
+.waste-card header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  background: var(--kind);
+  color: var(--kind-ink);
+}
+
+.waste-card header svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  transition: transform var(--slow) var(--ease);
+}
+
+.waste-card:hover header svg {
+  transform: rotate(-8deg) scale(1.12);
+}
+
+.waste-body {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tags li {
+  padding: 4px 12px;
+  border-radius: var(--radius-s);
+  background: var(--tint);
+  font-size: 0.9375rem;
+}
+
+.waste-body dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.waste-body dt {
+  font-weight: 600;
+}
+
+.waste-body dd {
+  margin: 0;
+  color: var(--mut);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.waste-body dd:not(:last-child) {
+  margin-bottom: 12px;
+}
+
+.guide-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+  padding-block: 4px 32px;
+}
+
+.guide-body p {
+  color: var(--mut);
+}
+
+.numbered {
+  display: grid;
+  gap: 12px;
+  counter-reset: item;
+}
+
+.numbered li {
+  position: relative;
+  padding-left: 40px;
+  counter-increment: item;
+}
+
+.numbered li::before {
+  content: counter(item);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--tint);
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+details[open] .guide-body {
+  animation: rise-in 420ms var(--ease);
+}
+
+@media (max-width: 860px) {
+  .waste-grid,
+  .guide-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .guide-body {
+    gap: 20px;
+  }
+}
