@@ -14,8 +14,10 @@ export function paint(color, options = {}) {
   const canShare = !options.emissive && Object.values(options).every((value) => typeof value !== "object");
   const key = canShare && `${color}${JSON.stringify(options)}`;
   if (sharedPaints.has(key)) return sharedPaints.get(key);
-  const { emissive, ...rest } = options;
-  const material = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, envMapIntensity: 0.45, ...rest });
+  const { emissive, flatShading = false, side = THREE.FrontSide, ...rest } = options;
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, envMapIntensity: 0.45, side: THREE.DoubleSide, ...rest });
+  material.shadowSide = side === THREE.FrontSide ? THREE.BackSide : side;
+  material.userData.isFaceted = flatShading;
   material.color.copy(linear(color));
   if (emissive) material.emissive.copy(linear(emissive));
   if (canShare) sharedPaints.set(key, material);
@@ -32,8 +34,15 @@ export function glass(color, opacity = 0.35) {
 
 export const metal = (color = "#c9d1d4", roughness = 0.32) => paint(color, { metalness: 0.85, roughness, envMapIntensity: 1 });
 
+function facet(geometry, material) {
+  if (!material.userData.isFaceted) return geometry;
+  const faceted = geometry.index ? geometry.toNonIndexed() : geometry;
+  faceted.computeVertexNormals();
+  return faceted;
+}
+
 export function add(parent, geometry, material, position = [0, 0, 0], rotation = [0, 0, 0]) {
-  const mesh = new THREE.Mesh(geometry, material);
+  const mesh = new THREE.Mesh(facet(geometry, material), material);
   mesh.position.set(...position);
   mesh.rotation.set(...rotation);
   mesh.castShadow = true;
@@ -87,8 +96,17 @@ export function pipe(points, radius, material, parent, segments = 48) {
   return mesh;
 }
 
+export function rod(parent, from, to, radius, material, sides = 6) {
+  const start = new THREE.Vector3(...from);
+  const end = new THREE.Vector3(...to);
+  const direction = end.clone().sub(start);
+  const mesh = add(parent, cylinder(radius, radius, direction.length(), sides), material, start.add(end).multiplyScalar(0.5).toArray());
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+  return mesh;
+}
+
 export function instances(parent, geometry, material, items) {
-  const mesh = new THREE.InstancedMesh(geometry, material, items.length);
+  const mesh = new THREE.InstancedMesh(facet(geometry, material), material, items.length);
   const helper = new THREE.Object3D();
   items.forEach((item, index) => {
     helper.position.set(...item.position);
@@ -106,23 +124,53 @@ export function instances(parent, geometry, material, items) {
 }
 
 function mergeGeometries(meshes, toRoot) {
-  const parts = meshes.map((mesh) => {
-    const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
-    return geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toRoot, mesh.matrixWorld));
+  const countOf = ({ index, attributes }) => (index ? index.count : attributes.position.count);
+  const total = meshes.reduce((sum, { geometry }) => sum + countOf(geometry), 0);
+  const positions = new Float32Array(total * 3);
+  const normals = new Float32Array(total * 3);
+  const uvs = new Float32Array(total * 2);
+  const colors = meshes[0].geometry.attributes.color ? new Float32Array(total * 3) : null;
+  const matrix = new THREE.Matrix4();
+  const normalMatrix = new THREE.Matrix3();
+  let target = 0;
+
+  meshes.forEach(({ geometry, matrixWorld }) => {
+    const { position, normal, uv, color } = geometry.attributes;
+    const m = matrix.multiplyMatrices(toRoot, matrixWorld).elements;
+    const n = normalMatrix.getNormalMatrix(matrix).elements;
+    const count = countOf(geometry);
+    for (let step = 0; step < count; step += 1, target += 1) {
+      const source = geometry.index ? geometry.index.array[step] : step;
+      const [from, to] = [source * 3, target * 3];
+      const x = position.array[from];
+      const y = position.array[from + 1];
+      const z = position.array[from + 2];
+      positions[to] = m[0] * x + m[4] * y + m[8] * z + m[12];
+      positions[to + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+      positions[to + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+      const a = normal.array[from];
+      const b = normal.array[from + 1];
+      const c = normal.array[from + 2];
+      const nx = n[0] * a + n[3] * b + n[6] * c;
+      const ny = n[1] * a + n[4] * b + n[7] * c;
+      const nz = n[2] * a + n[5] * b + n[8] * c;
+      const length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      normals[to] = nx / length;
+      normals[to + 1] = ny / length;
+      normals[to + 2] = nz / length;
+      if (uv) {
+        uvs[target * 2] = uv.array[source * 2];
+        uvs[target * 2 + 1] = uv.array[source * 2 + 1];
+      }
+      if (colors) colors.set([color.array[from], color.array[from + 1], color.array[from + 2]], to);
+    }
   });
-  const total = parts.reduce((sum, part) => sum + part.attributes.position.count, 0);
+
   const merged = new THREE.BufferGeometry();
-  [["position", 3], ["normal", 3], ["uv", 2], ["color", 3]].forEach(([name, size]) => {
-    if (name === "color" && !parts[0].attributes.color) return;
-    const values = new Float32Array(total * size);
-    let offset = 0;
-    parts.forEach((part) => {
-      if (part.attributes[name]) values.set(part.attributes[name].array, offset);
-      offset += part.attributes.position.count * size;
-    });
-    merged.setAttribute(name, new THREE.BufferAttribute(values, size));
-  });
-  parts.forEach((part) => part.dispose());
+  merged.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+  merged.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  if (colors) merged.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   return merged;
 }
 
@@ -139,7 +187,8 @@ export function bake(root, moving = []) {
     const canMerge = node !== root && node.isMesh && !node.isInstancedMesh && !node.children.length && !node.material.transparent;
     if (!canMerge) return;
     const key = `${node.material.uuid}${node.castShadow}${Boolean(node.geometry.attributes.color)}`;
-    batches.set(key, [...(batches.get(key) || []), node]);
+    if (batches.has(key)) batches.get(key).push(node);
+    else batches.set(key, [node]);
   };
   collect(root);
 
@@ -343,6 +392,35 @@ export function turfMaterial(repeat = 0.35) {
   map.wrapT = THREE.RepeatWrapping;
   map.repeat.set(repeat, repeat);
   return paint("#ffffff", { map, roughness: 0.96 });
+}
+
+export function earthMaterial(color, repeat = 0.4) {
+  const random = createRandom(733);
+  const map = drawTexture(512, 512, (context) => {
+    context.fillStyle = "#dedede";
+    context.fillRect(0, 0, 512, 512);
+    for (let band = 0; band < 15; band += 1) {
+      const y = random() * 512;
+      const phase = random() * 6;
+      context.strokeStyle = band % 3 ? "#bdbdbd" : "#f7f7f7";
+      context.globalAlpha = 0.3 + random() * 0.4;
+      context.lineWidth = 2 + random() * 11;
+      context.beginPath();
+      for (let x = -8; x <= 520; x += 8) context.lineTo(x, y + Math.sin((x / 512) * Math.PI * 4 + phase) * 7 + Math.sin((x / 512) * Math.PI * 10) * 3);
+      context.stroke();
+    }
+    for (let index = 0; index < 1500; index += 1) {
+      context.fillStyle = index % 2 ? "#a8a8a8" : "#ffffff";
+      context.globalAlpha = 0.18 + random() * 0.3;
+      context.beginPath();
+      context.ellipse(random() * 512, random() * 512, 1 + random() * 4.5, 1 + random() * 2.4, random() * 3, 0, Math.PI * 2);
+      context.fill();
+    }
+  });
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(repeat, repeat);
+  return paint(color, { map, roughness: 1 });
 }
 
 export function createGrass(parent, count, seed, placeAt) {
@@ -572,7 +650,7 @@ export function createHouse({ width = 2.6, depth = 1.9, wall = 1.05, pitch = 0.5
   const wood = paint("#8b5a38", { roughness: 0.7 });
   const trim = paint("#fdfaf3", { roughness: 0.6 });
   const stone = paint("#98a099", { flatShading: true });
-  const windowGlass = paint("#86b8c4", { roughness: 0.08, metalness: 0.3, envMapIntensity: 1.4, emissive: "#ffc766", emissiveIntensity: 0 });
+  const windowGlass = paint("#86b8c4", { roughness: 0.08, metalness: 0.3, envMapIntensity: 1.4, emissive: "#ffab3d", emissiveIntensity: 0 });
   const front = depth / 2;
   const base = 0.12;
   const rise = front * Math.tan(pitch);
