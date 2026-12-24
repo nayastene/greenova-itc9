@@ -258,11 +258,35 @@
           <h2>Pusat pengetahuan</h2>
           <p>Artikel pendek tentang energi, sampah, dan lingkungan, lengkap dengan kuis untuk menguji pemahamanmu.</p>
         </header>
+
+        <div class="search">
+          <label class="sr-only" for="article-search">Cari materi</label>
+          <input class="input search-input" id="article-search" type="search" placeholder="Cari materi, misal: plastik, surya, kompos" autocomplete="off">
+          <div class="pills" id="article-filter" role="group" aria-label="Filter kategori"></div>
+        </div>
+        <p class="note article-count" id="article-count" aria-live="polite"></p>
+        <ul class="article-list" id="article-list"></ul>
+        <div class="empty" id="article-empty" hidden>
+          <h3>Belum ada artikel yang cocok</h3>
+          <p>Coba kata lain yang lebih umum, misalnya listrik atau sampah.</p>
+          <button class="button button-line" id="article-reset" type="button">Reset Pencarian</button>
+        </div>
       </div>
     </section>
   </main>
 
   <div class="toast" id="toast" role="status"></div>
+
+  <dialog class="dialog reader" id="reader" aria-labelledby="reader-title">
+    <button class="popup-close" id="reader-close" type="button" aria-label="Tutup artikel"></button>
+    <article id="reader-content">
+      <p class="article-meta" id="reader-meta"></p>
+      <h2 id="reader-title"></h2>
+      <div class="reader-body" id="reader-body"></div>
+      <ul class="tags" id="reader-tags" aria-label="Topik terkait"></ul>
+    </article>
+    <button class="button button-line" id="reader-next" type="button"></button>
+  </dialog>
 
   <dialog class="dialog result" id="game-result" aria-labelledby="result-badge">
     <button class="popup-close" id="game-close" type="button" aria-label="Tutup hasil"></button>

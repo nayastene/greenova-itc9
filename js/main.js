@@ -5,6 +5,7 @@ import { initWaste } from "./feature-waste.js";
 import { initGame } from "./feature-game.js";
 import { initSolar } from "./feature-solar.js";
 import { initCalculator } from "./feature-calc.js";
+import { initKnowledge } from "./feature-knowledge.js";
 
 const root = document.documentElement;
 const themeButton = document.querySelector(".theme-toggle");
@@ -93,4 +94,5 @@ initWaste();
 initGame();
 initSolar();
 initCalculator();
+initKnowledge();
 initReveal();
