@@ -10,7 +10,7 @@ export const linear = (color) => new THREE.Color(color).convertSRGBToLinear();
 
 export function paint(color, options = {}) {
   const { emissive, ...rest } = options;
-  const material = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, envMapIntensity: 0.55, ...rest });
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, envMapIntensity: 0.45, ...rest });
   material.color.copy(linear(color));
   if (emissive) material.emissive.copy(linear(emissive));
   return material;
@@ -120,7 +120,7 @@ export function createGlow(color, size) {
     context.fillRect(0, 0, 128, 128);
   });
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-    map, color: linear(color), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+    map, color, transparent: true, depthWrite: false, toneMapped: false
   }));
   sprite.scale.setScalar(size);
   sprite.raycast = () => {};
@@ -435,7 +435,7 @@ export function waterMaterial(color = "#3f9fb5", opacity = 0.9) {
   normalMap.generateMipmaps = true;
   normalMap.repeat.set(3, 3);
   normalMap.needsUpdate = true;
-  return paint(color, { roughness: 0.12, metalness: 0.1, transparent: opacity < 1, opacity, normalMap, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.3 });
+  return paint(color, { roughness: 0.12, metalness: 0.1, transparent: opacity < 1, opacity, normalMap, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.75 });
 }
 
 export function flowTexture() {

@@ -30,7 +30,7 @@ function createEnvironment(renderer) {
   });
 
   const generator = new THREE.PMREMGenerator(renderer);
-  const texture = generator.fromScene(room, 0.05).texture;
+  const texture = generator.fromScene(room, 0.035).texture;
   generator.dispose();
   disposeObject(room);
   return texture;

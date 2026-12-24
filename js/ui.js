@@ -18,3 +18,8 @@ export function initReveal() {
 
   document.querySelectorAll(".reveal").forEach((element) => observer.observe(element));
 }
+
+export function setRangeFill(slider) {
+  const ratio = (slider.value - slider.min) / (slider.max - slider.min);
+  slider.style.setProperty("--fill", `${ratio * 100}%`);
+}
