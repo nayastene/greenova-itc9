@@ -1,3 +1,4 @@
+import { windTime } from "./models.js";
 import { clamp, reducedMotion } from "./ui.js";
 
 export const damp = (from, to, speed, delta) => from + (to - from) * (1 - Math.exp(-speed * delta));
@@ -97,6 +98,11 @@ export function createStage(container, options) {
   let isWarm = false;
   let waiting = null;
   let nightAmount = isDark() ? 1 : 0;
+  let intro = 0;
+  let focus = 0;
+  let focusAnchor = null;
+  const focusPoint = new THREE.Vector3();
+  const viewCenter = new THREE.Vector3();
 
   stage.getPointerRay = (event) => {
     const box = canvas.getBoundingClientRect();
@@ -117,14 +123,18 @@ export function createStage(container, options) {
     button.type = "button";
     button.className = "stage-pin";
     button.setAttribute("aria-label", content.title);
-    button.addEventListener("click", () => openPopup(stage, button, content));
+    button.addEventListener("click", () => {
+      openPopup(stage, button, content);
+      if (stage.hasPopup) focusAnchor = anchor;
+    });
     container.append(button);
     pins.push({ anchor, button });
   };
 
   stage.clearPins = () => {
     pins.splice(0).forEach(({ button }) => button.remove());
-    closePopup(container);
+    closePopup(stage);
+    focusAnchor = null;
   };
 
   canvas.addEventListener("pointerdown", (event) => {
@@ -159,7 +169,7 @@ export function createStage(container, options) {
     if (event.type !== "pointerup" || drag.moved > 8) return;
     const node = stage.pick(event);
     if (node) node.userData.onPick(node);
-    else closePopup(container);
+    else closePopup(stage);
   };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
@@ -178,10 +188,17 @@ export function createStage(container, options) {
   const side = new THREE.Vector3().crossVectors(up, offset).normalize();
   const cameraOffset = new THREE.Vector3();
 
-  function placeCamera() {
-    cameraOffset.copy(offset).applyAxisAngle(side, -view.pitch).multiplyScalar(zoomOut);
-    camera.position.copy(lookAt).add(cameraOffset);
-    camera.lookAt(lookAt);
+  function placeCamera(delta = 0) {
+    intro = Math.min(intro + delta / 1.8, 1);
+    focus = damp(focus, stage.hasPopup ? 1 : 0, 3.2, delta);
+    if (focusAnchor) focusAnchor.getWorldPosition(focusPoint);
+    const arrive = (1 - intro) ** 3;
+    const zoom = zoomOut * (1 + arrive * 0.3) * (1 - focus * 0.42);
+    viewCenter.copy(lookAt);
+    if (focusAnchor) viewCenter.lerp(focusPoint, focus * 0.82);
+    cameraOffset.copy(offset).applyAxisAngle(side, -view.pitch - arrive * 0.14).multiplyScalar(zoom);
+    camera.position.copy(viewCenter).add(cameraOffset);
+    camera.lookAt(viewCenter);
   }
 
   function placePins() {
@@ -246,11 +263,12 @@ export function createStage(container, options) {
         view.speed = damp(view.speed, 0, 5, delta);
       }
       view.pitch = damp(view.pitch, view.targetPitch, 8, delta);
-      root.rotation.y = view.yaw + Math.sin(stage.time * 0.22) * 0.12;
+      root.rotation.y = view.yaw + Math.sin(stage.time * 0.22) * 0.12 * (1 - focus) - (1 - intro) ** 3 * 0.9;
     }
 
     applyNight(delta);
-    placeCamera();
+    placeCamera(delta);
+    windTime.value = stage.time;
     onFrame(delta * motion, stage.time, delta);
     renderer.render(scene, camera);
     placePins();
@@ -278,8 +296,10 @@ export function createStage(container, options) {
   return stage;
 }
 
-export function closePopup(container) {
+export function closePopup(stage) {
+  const { container } = stage;
   const popup = container.querySelector(".stage-popup");
+  stage.hasPopup = false;
   if (!popup) return;
   container.querySelectorAll(".stage-pin").forEach((pin) => pin.classList.remove("is-open"));
   popup.remove();
@@ -287,8 +307,9 @@ export function closePopup(container) {
 
 function openPopup(stage, button, content) {
   const wasOpen = button.classList.contains("is-open");
-  closePopup(stage.container);
+  closePopup(stage);
   if (wasOpen) return;
+  stage.hasPopup = true;
 
   button.classList.add("is-open");
   const popup = document.createElement("div");
@@ -301,7 +322,7 @@ function openPopup(stage, button, content) {
     <button class="popup-close" type="button" aria-label="Tutup penjelasan"></button>
   `;
   popup.querySelector(".popup-close").addEventListener("click", () => {
-    closePopup(stage.container);
+    closePopup(stage);
     button.focus();
   });
   if (content.link && content.link.onClick) popup.querySelector("a").addEventListener("click", content.link.onClick);
