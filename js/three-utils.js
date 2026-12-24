@@ -195,6 +195,13 @@ export function createStage(container, options) {
     if (limit) view.yaw = 0;
   };
 
+  container.addEventListener("keydown", (event) => {
+    const opened = container.querySelector(".stage-pin.is-open");
+    if (event.key !== "Escape" || !opened) return;
+    closePopup(stage);
+    opened.focus();
+  });
+
   const up = new THREE.Vector3(0, 1, 0);
   const side = new THREE.Vector3().crossVectors(up, offset).normalize();
   const cameraOffset = new THREE.Vector3();
