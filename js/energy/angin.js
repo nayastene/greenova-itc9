@@ -1,8 +1,9 @@
 import {
-  add, animateSway, bake, box, createRandom, createTurbine, crownsOf, cylinder, group, metal, paint, roughen,
-  roundedBox
+  add, animateSway, bake, box, createRandom, createTurbine, crownsOf, cylinder, group, metal, paint, rod,
+  roughen, roundedBox, turfMaterial
 } from "../models.js";
-import { createGround, createTransformer, plantTrees, scatterGrass } from "./parts.js";
+import { createPole, createPowerLines, createPylon, createTransformer } from "./grid.js";
+import { createCustomer, createGround, createWorker, plantTrees, scatterGrass } from "./parts.js";
 import { damp } from "../three-utils.js";
 
 function createGear(parent, radius, depth, teeth, material, position) {
@@ -31,9 +32,9 @@ function createSheep(parent, x, z, rotation) {
 
 export function buildWind(root) {
   createGround(root);
-  const hill = add(root, roughen(new THREE.SphereGeometry(2.4, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2), 0.02).scale(1.2, 0.18, 0.72), paint("#6bab49", { roughness: 0.95 }), [-0.4, -0.02, -0.5]);
+  const hill = add(root, roughen(new THREE.SphereGeometry(2.4, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2), 0.02).scale(1.2, 0.18, 0.72), turfMaterial(5), [-0.4, -0.02, -0.5]);
   hill.castShadow = false;
-  const trees = plantTrees(root, [["pine", -3.2, -1.95, 1.1], ["pine", -2.65, -2.1, 0.9], ["tree", 3.2, -1.9, 1.05], ["tree", 3.3, 1.75, 0.75]]);
+  const trees = plantTrees(root, [["pine", -3.2, -1.95, 1.1], ["pine", -2.65, -2.1, 0.9], ["tree", 3.2, -1.9, 0.95], ["pine", 1.3, -2.1, 0.75]]);
   scatterGrass(root, 7.4, 5, 420, (x, z) => ((x + 0.4) / 2.9) ** 2 + ((z + 0.5) / 1.8) ** 2 < 1);
 
   const facing = 0.95;
@@ -65,8 +66,56 @@ export function buildWind(root) {
     return turbine;
   });
 
-  const heads = [createSheep(root, 1.55, 1.35, 2.6), createSheep(root, 2.3, 0.85, 0.5), createSheep(root, -2.4, 1.55, 0.3)];
-  createTransformer(root, 0.55, 1.55, 0.1);
+  const heads = [createSheep(root, -0.35, 2.0, 2.6), createSheep(root, -1.35, 1.75, 0.5), createSheep(root, -2.4, 1.55, 0.3)];
+  const transformer = createTransformer(root, [1.0, 0, 1.5], 0, 0.85);
+  const { hooks } = createPylon(root, [2.0, 0, 1.15], 1.9, -1.15);
+  const customer = createCustomer(root, 3.05, 1.65, -0.2, 0.46);
+  const pole = createPole(root, [3.1, 0, 0.9], 1.05, -1.15, true);
+  const hillAt = (x, z) => 0.43 * Math.sqrt(Math.max(1 - ((x + 0.4) / 2.88) ** 2 - ((z + 0.5) / 1.73) ** 2, 0)) + 0.012;
+  const trench = (fromX, fromZ, toX, toZ) => ({
+    path: Array.from({ length: 13 }, (_, index) => {
+      const ratio = index / 12;
+      const x = fromX + (toX - fromX) * ratio;
+      const z = fromZ + (toZ - fromZ) * ratio;
+      return [x, hillAt(x, z), z];
+    })
+  });
+  const electricity = createPowerLines(root, [
+    [trench(-0.32, 0.05, 0.5, 1.45), trench(-2.5, -0.65, 0.45, 1.55), trench(2.3, -0.95, 0.55, 1.45)],
+    [{ path: [[0.5, 0.02, 1.5], [0.65, 0.02, 1.5], [0.8, 0.06, 1.5]] }],
+    hooks.map((hook, index) => [transformer.high[index], hook, 0.06]),
+    hooks.map((hook, index) => [hook, pole.hooks[index], 0.08]),
+    [[pole.hooks[2], customer.entry, 0.04]]
+  ]);
+  add(root, box(0.13, 0.24, 0.1), paint("#d9ddd5"), [0.5, 0.12, 1.5]);
+  add(root, box(0.06, 0.05, 0.006), paint("#f2b705"), [0.5, 0.17, 1.553]);
+
+  const mast = group(root, [-2.75, 0, 0.75]);
+  const mastSteel = metal("#9aa9ad", 0.45);
+  const mastCorner = (index, y) => [Math.cos(index * 2.094) * 0.045, y, Math.sin(index * 2.094) * 0.045];
+  for (let step = 0; step < 9; step += 1) {
+    [0, 1, 2].forEach((index) => {
+      rod(mast, mastCorner(index, step * 0.2), mastCorner(index, step * 0.2 + 0.2), 0.006, mastSteel, 5);
+      rod(mast, mastCorner(index, step * 0.2), mastCorner(index + 1, step * 0.2 + 0.2), 0.0035, mastSteel, 4);
+    });
+  }
+  [0, 1, 2].forEach((index) => rod(mast, [0, 1.6, 0], [Math.cos(index * 2.094 + 0.5) * 0.55, 0.02, Math.sin(index * 2.094 + 0.5) * 0.55], 0.0025, mastSteel, 4));
+  rod(mast, [-0.16, 1.82, 0], [0.16, 1.82, 0], 0.006, mastSteel, 5);
+  const cups = group(mast, [0.15, 1.9, 0]);
+  add(cups, cylinder(0.007, 0.007, 0.1, 6), mastSteel, [0, -0.04, 0]);
+  [0, 1, 2].forEach((index) => {
+    const arm = group(cups, [0, 0, 0], [0, index * 2.094, 0]);
+    add(arm, box(0.075, 0.005, 0.005), mastSteel, [0.037, 0, 0]);
+    add(arm, new THREE.SphereGeometry(0.022, 12, 8, 0, Math.PI), paint("#cf4a3a", { side: THREE.DoubleSide }), [0.078, 0, 0]);
+  });
+  const vane = group(mast, [-0.15, 1.88, 0], [0, facing, 0]);
+  add(vane, box(0.006, 0.05, 0.13), paint("#f7f4ea"), [0, 0, -0.03]);
+
+  const wood = paint("#a5774c");
+  for (let index = 0; index < 11; index += 1) add(root, cylinder(0.018, 0.022, 0.27, 7), wood, [-3.2 + index * 0.36, 0.13, 2.3]);
+  [0.1, 0.2].forEach((y) => add(root, box(3.65, 0.028, 0.016), wood, [-1.4, y, 2.3]));
+  const technician = createWorker(root, [0.35, 0.12, 0.75], 2.4);
+
 
   const streakMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false });
   const wind = group(root, [-0.4, 0, -0.2], [0, facing, 0]);
@@ -82,12 +131,13 @@ export function buildWind(root) {
   let travel = 0;
   let spin = 0;
 
-  bake(root, [...crownsOf(trees), main.rotor, slowShaft, bigGear, smallGear, ...others.map(({ rotor }) => rotor), ...heads]);
+  bake(root, [...crownsOf(trees), cups, vane, ...technician.moving, main.rotor, slowShaft, bigGear, smallGear, ...others.map(({ rotor }) => rotor), ...heads]);
   return {
     pins: [
       { at: [-1.0, 3.75, -0.6], title: "Gearbox dan generator", text: "Penutupnya dibuat tembus pandang. Roda gigi mempercepat putaran, lalu generator hijau mengubahnya menjadi listrik." },
       { at: [0.35, 4.55, 0.4], title: "Bilah turbin", text: "Bilahnya pipih di satu sisi dan melengkung di sisi lain, sehingga angin menimbulkan gaya angkat seperti pada sayap pesawat." },
-      { at: [0.55, 0.85, 1.55], title: "Trafo", text: "Trafo menaikkan tegangan supaya listrik yang hilang di perjalanan jadi lebih sedikit." }
+      { at: [1.0, 0.85, 1.5], title: "Trafo", text: "Kabel dari tiga turbin berkumpul di sini. Trafo menaikkan tegangan supaya listrik yang hilang di jalan lebih sedikit." },
+      { at: [2.0, 1.05, 1.2], title: "Tiang transmisi", text: "Titik kuning adalah listrik yang bergerak di kabel menuju rumah. Makin kencang anginnya, makin deras alirannya." }
     ],
     update({ delta, time, level, power }) {
       const speed = level * 30;
@@ -99,6 +149,11 @@ export function buildWind(root) {
       smallGear.rotation.z += delta * spin * 2.45;
       others.forEach(({ rotor }, index) => { rotor.rotation.z -= delta * spin * (1.15 + index * 0.1); });
       travel += delta * speed * 0.045;
+      electricity(delta, power);
+      customer.update(delta, power);
+      cups.rotation.y += delta * speed * 0.6;
+      vane.rotation.y = facing + Math.sin(time * 1.3) * 0.12 * Math.min(speed / 8, 1);
+      technician.worker.rotation.y = 2.4 + Math.sin(time * 0.6) * 0.3;
       streakMaterial.opacity = Math.min(speed / 12, 1) * 0.65;
       streaks.forEach(({ mesh, start }) => {
         const ratio = (travel + start) % 1;
