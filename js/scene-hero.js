@@ -1,7 +1,7 @@
 import { createStage, damp } from "./three-utils.js";
 import {
-  add, animateSway, box, createCloud, createGlow, createGrass, createHouse, createPalm, createPine, createRandom, createRock,
-  createSolarPanel, createTree, createTurbine, createWaterTank, cylinder, flowTexture, group, linear, metal, paint, roughen,
+  add, animateSway, bake, box, createCloud, createGlow, createGrass, createHouse, createPalm, createPine, createRandom, createRock,
+  createSolarPanel, createTree, createTurbine, createWaterTank, crownsOf, cylinder, flowTexture, group, linear, metal, paint, roughen,
   roundedBox, solarMaterial, waterMaterial
 } from "./models.js";
 import { clamp } from "./ui.js";
@@ -442,6 +442,7 @@ export function createHeroScene(container, getHour) {
     });
   }
 
+  bake(root, [...crownsOf(swaying), ...turbines.map(({ rotor }) => rotor), boat]);
   updateLight();
   return stage;
 }

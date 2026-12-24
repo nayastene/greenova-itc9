@@ -8,11 +8,17 @@ export function createRandom(seed) {
 
 export const linear = (color) => new THREE.Color(color).convertSRGBToLinear();
 
+const sharedPaints = new Map();
+
 export function paint(color, options = {}) {
+  const canShare = !options.emissive && Object.values(options).every((value) => typeof value !== "object");
+  const key = canShare && `${color}${JSON.stringify(options)}`;
+  if (sharedPaints.has(key)) return sharedPaints.get(key);
   const { emissive, ...rest } = options;
   const material = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, envMapIntensity: 0.45, ...rest });
   material.color.copy(linear(color));
   if (emissive) material.emissive.copy(linear(emissive));
+  if (canShare) sharedPaints.set(key, material);
   return material;
 }
 
@@ -97,6 +103,55 @@ export function instances(parent, geometry, material, items) {
   mesh.frustumCulled = false;
   parent.add(mesh);
   return mesh;
+}
+
+function mergeGeometries(meshes, toRoot) {
+  const parts = meshes.map((mesh) => {
+    const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+    return geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toRoot, mesh.matrixWorld));
+  });
+  const total = parts.reduce((sum, part) => sum + part.attributes.position.count, 0);
+  const merged = new THREE.BufferGeometry();
+  [["position", 3], ["normal", 3], ["uv", 2], ["color", 3]].forEach(([name, size]) => {
+    if (name === "color" && !parts[0].attributes.color) return;
+    const values = new Float32Array(total * size);
+    let offset = 0;
+    parts.forEach((part) => {
+      if (part.attributes[name]) values.set(part.attributes[name].array, offset);
+      offset += part.attributes.position.count * size;
+    });
+    merged.setAttribute(name, new THREE.BufferAttribute(values, size));
+  });
+  parts.forEach((part) => part.dispose());
+  return merged;
+}
+
+export function bake(root, moving = []) {
+  root.updateMatrixWorld(true);
+  const keep = new Set(moving);
+  const batches = new Map();
+
+  const collect = (node) => {
+    [...node.children].forEach((child) => {
+      if (keep.has(child)) bake(child, moving);
+      else collect(child);
+    });
+    const canMerge = node !== root && node.isMesh && !node.isInstancedMesh && !node.children.length && !node.material.transparent;
+    if (!canMerge) return;
+    const key = `${node.material.uuid}${node.castShadow}${Boolean(node.geometry.attributes.color)}`;
+    batches.set(key, [...(batches.get(key) || []), node]);
+  };
+  collect(root);
+
+  const toRoot = root.matrixWorld.clone().invert();
+  batches.forEach((meshes) => {
+    if (meshes.length < 2) return;
+    const merged = add(root, mergeGeometries(meshes, toRoot), meshes[0].material);
+    merged.castShadow = meshes[0].castShadow;
+    merged.receiveShadow = meshes[0].receiveShadow;
+    meshes.forEach((mesh) => mesh.parent.remove(mesh));
+  });
+  return root;
 }
 
 export function drawTexture(width, height, draw) {
@@ -282,7 +337,7 @@ export function createCloud(size = 1) {
     puff.receiveShadow = false;
   });
   cloud.scale.setScalar(size);
-  return cloud;
+  return bake(cloud);
 }
 
 export function solarTexture(columns = 6, rows = 10) {
@@ -570,6 +625,8 @@ export function createWaterTank() {
   add(tank, lathe([[0, 0], [0.19, 0], [0.2, 0.03], [0.2, 0.1], [0.19, 0.115], [0.2, 0.13], [0.2, 0.22], [0.19, 0.235], [0.2, 0.25], [0.2, 0.36], [0.17, 0.42], [0.08, 0.45], [0.08, 0.48], [0, 0.48]], 28), orange, [0, 0.965, 0]);
   return tank;
 }
+
+export const crownsOf = (trees) => trees.map((tree) => tree.userData.sway).filter(Boolean);
 
 export function animateSway(items, time, strength = 1) {
   items.forEach((item, index) => {

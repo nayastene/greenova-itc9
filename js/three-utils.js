@@ -94,6 +94,8 @@ export function createStage(container, options) {
   let zoomOut = 1;
   let frame = 0;
   let previous = 0;
+  let isWarm = false;
+  let waiting = null;
   let nightAmount = isDark() ? 1 : 0;
 
   stage.getPointerRay = (event) => {
@@ -194,15 +196,46 @@ export function createStage(container, options) {
   function applyNight(delta) {
     if (stage.manualLight) return;
     nightAmount = damp(nightAmount, isDark() ? 1 : 0, 4, delta);
-    sun.intensity = 2.1 - nightAmount * 1.25;
+    sun.intensity = 1.95 - nightAmount * 1.2;
     sun.color.setRGB(1 - nightAmount * 0.32, 0.9 - nightAmount * 0.1, 0.72 + nightAmount * 0.28);
-    sky.intensity = 0.55 - nightAmount * 0.18;
-    renderer.toneMappingExposure = 1 - nightAmount * 0.04;
+    sky.intensity = 0.4 - nightAmount * 0.12;
+    renderer.toneMappingExposure = 0.8 - nightAmount * 0.2;
   }
+
+  function warmUp() {
+    if (!waiting) {
+      const materials = new Map();
+      scene.traverse((node) => {
+        if (!node.material || !node.visible) return;
+        node.visible = false;
+        materials.set(node.material, [...(materials.get(node.material) || []), node]);
+      });
+      waiting = [...materials.values()];
+    }
+    const start = performance.now();
+    placeCamera();
+    while (waiting.length && performance.now() - start < 14) {
+      waiting.shift().forEach((node) => { node.visible = true; });
+      renderer.render(scene, camera);
+    }
+    if (waiting.length) return false;
+    waiting = null;
+    isWarm = true;
+    container.classList.add("is-ready");
+    return true;
+  }
+
+  stage.prepare = () => {
+    isWarm = false;
+  };
 
   function render(now) {
     frame = requestAnimationFrame(render);
-    const delta = Math.min((now - previous) / 1000, 0.05);
+    if (!isWarm && !warmUp()) {
+      previous = now;
+      return;
+    }
+    const delta = clamp((now - previous) / 1000, 0, 0.05);
     previous = now;
     const motion = reducedMotion.matches ? 0.15 : 1;
     stage.time += delta * motion;
@@ -231,7 +264,7 @@ export function createStage(container, options) {
     zoomOut = Math.max(1, aspect / camera.aspect);
     camera.updateProjectionMatrix();
     placeCamera();
-    renderer.render(scene, camera);
+    if (isWarm) renderer.render(scene, camera);
   }).observe(container);
 
   new IntersectionObserver(([entry]) => {
@@ -240,7 +273,6 @@ export function createStage(container, options) {
     if (!entry.isIntersecting) return;
     previous = performance.now();
     frame = requestAnimationFrame(render);
-    container.classList.add("is-ready");
   }).observe(container);
 
   return stage;
