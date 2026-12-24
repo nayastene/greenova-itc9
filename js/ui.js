@@ -23,3 +23,12 @@ export function setRangeFill(slider) {
   const ratio = (slider.value - slider.min) / (slider.max - slider.min);
   slider.style.setProperty("--fill", `${ratio * 100}%`);
 }
+
+export function shuffle(items) {
+  const result = [...items];
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [result[index], result[other]] = [result[other], result[index]];
+  }
+  return result;
+}

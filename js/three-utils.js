@@ -309,11 +309,11 @@ function openPopup(stage, button, content) {
 }
 
 export function mountWhenNear(container, build) {
-  const observer = new IntersectionObserver(([entry]) => {
+  const observer = new IntersectionObserver(async ([entry]) => {
     if (!entry.isIntersecting) return;
     observer.disconnect();
     try {
-      build(container);
+      await build(container);
     } catch (error) {
       console.warn("Scene 3D tidak dapat dimuat:", error);
       const message = container.querySelector(".stage-message");

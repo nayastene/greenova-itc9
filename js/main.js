@@ -2,6 +2,7 @@ import { initReveal, reducedMotion } from "./ui.js";
 import { initHero } from "./feature-hero.js";
 import { initEnergy } from "./feature-energy.js";
 import { initWaste } from "./feature-waste.js";
+import { initGame } from "./feature-game.js";
 
 const root = document.documentElement;
 const themeButton = document.querySelector(".theme-toggle");
@@ -87,4 +88,5 @@ initNavigation();
 initHero();
 initEnergy();
 initWaste();
+initGame();
 initReveal();

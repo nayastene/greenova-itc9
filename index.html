@@ -129,6 +129,38 @@
 
         <div class="waste-grid" id="waste-categories"></div>
 
+        <div class="block" id="game">
+          <header class="section-head reveal">
+            <h2>Game pilah sampah</h2>
+            <p>Seret sampahnya ke tong yang tepat. Kamu juga bisa mengeklik tong 3D atau tombol di bawahnya.</p>
+          </header>
+
+          <div class="stage game-stage" id="game-stage">
+            <p class="stage-message">Menyiapkan game 3D</p>
+            <div class="game-hud">
+              <div class="game-status">
+                <span id="game-progress"></span>
+                <span>Skor <strong id="game-score">0</strong></span>
+              </div>
+              <span class="meter"><span id="game-bar"></span></span>
+              <p class="game-item">Buang <strong id="game-item"></strong> ke mana?</p>
+            </div>
+          </div>
+
+          <div class="game-choices" id="game-choices" role="group" aria-label="Pilih kategori sampah"></div>
+
+          <div class="game-panel" aria-live="polite">
+            <p class="note" id="game-hint">Pilih satu kategori. Penjelasannya muncul setelah kamu menjawab.</p>
+            <div class="feedback" id="game-feedback" hidden>
+              <div>
+                <h3 id="game-feedback-title"></h3>
+                <p id="game-feedback-text"></p>
+              </div>
+              <button class="button" id="game-next" type="button">Soal berikutnya</button>
+            </div>
+          </div>
+        </div>
+
         <div class="block">
           <header class="section-head reveal">
             <h2>Panduan lingkungan bersih</h2>
@@ -157,6 +189,26 @@
       </div>
     </section>
   </main>
+
+  <dialog class="dialog result" id="game-result" aria-labelledby="result-badge">
+    <button class="popup-close" id="game-close" type="button" aria-label="Tutup hasil"></button>
+    <svg class="medal" viewBox="0 0 120 132" aria-hidden="true">
+      <path class="medal-ribbon" d="M34 74 20 128l24-10 16 14V80Zm52 0 14 54-24-10-16 14V80Z"/>
+      <circle class="medal-ring" cx="60" cy="52" r="48"/>
+      <circle class="medal-face" cx="60" cy="52" r="38"/>
+      <path class="medal-leaf leaf-one" d="M60 76c0-18 6-28 20-34-1 20-8 30-20 34Z"/>
+      <path class="medal-leaf leaf-two" d="M60 76c0-16-6-25-20-30 1 18 8 27 20 30Z"/>
+      <path class="medal-leaf leaf-three" d="M60 62c-9-9-9-22 0-34 9 12 9 25 0 34Z"/>
+    </svg>
+    <h2 id="result-badge"></h2>
+    <p id="result-message"></p>
+    <dl class="result-numbers">
+      <div><dt>Skor</dt><dd id="result-score"></dd></div>
+      <div><dt>Akurasi</dt><dd id="result-accuracy"></dd></div>
+    </dl>
+    <div class="result-review" id="result-review"></div>
+    <button class="button" id="game-again" type="button">Main Lagi</button>
+  </dialog>
 
   <footer class="footer">
     <div class="container">
