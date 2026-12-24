@@ -4,6 +4,7 @@ import {
   createSolarPanel, createTree, createTurbine, createWaterTank, crownsOf, cylinder, flowTexture, group, linear, metal, paint, roughen,
   roundedBox, solarMaterial, waterMaterial
 } from "./models.js";
+import { createPole, createPowerLines, createTransformer } from "./energy/grid.js";
 import { clamp } from "./ui.js";
 
 const RADIUS = 5;
@@ -512,6 +513,25 @@ export function createHeroScene(container, getHour) {
     });
   });
 
+  const atGround = (x, z, lift = 0.02) => [x, groundHeight(x, z) + lift, z];
+  const trench = (from, to) => ({
+    path: Array.from({ length: 11 }, (_, index) => atGround(from[0] + ((to[0] - from[0]) * index) / 10, from[1] + ((to[1] - from[1]) * index) / 10))
+  });
+  const transformer = createTransformer(root, atGround(-0.72, -1.95, 0), 0, 0.72);
+  const poles = [[0.12, -1.8], [1.02, -1.55]].map(([x, z]) => createPole(root, atGround(x, z, -0.03), 1.35, -Math.PI / 2 + 0.25, true));
+  const sendWind = createPowerLines(root, [
+    [trench([-1.6, -2.05], [-1.0, -1.95]), trench([0.6, -3.0], [-1.0, -2.1])],
+    poles[0].hooks.map((hook, index) => [transformer.high[index], hook, 0.05]),
+    poles[0].hooks.map((hook, index) => [hook, poles[1].hooks[index], 0.07]),
+    [[poles[1].hooks[2], [1.35, groundHeight(2.25, -0.75) + 1.12, -0.95], 0.04]]
+  ]);
+  add(root, roundedBox(0.2, 0.3, 0.13, 0.015), paint("#eff3f1", { roughness: 0.45 }), atGround(0.86, 0.75, 0.15));
+  add(root, box(0.1, 0.05, 0.01), paint("#12332c", { emissive: "#4fd8a0", emissiveIntensity: 0.6 }), atGround(0.86, 0.82, 0.22));
+  const sendSolar = createPowerLines(root, [
+    [trench([0.45, 0.3], [0.8, 0.72]), trench([0.45, 1.3], [0.8, 0.78])],
+    [trench([0.92, 0.72], [1.42, 0.1])]
+  ]);
+
   [[-3.6, -1.15, 1.25], [-3.95, -0.1, 0.95], [3.6, -2.5, 1.2], [2.6, -3.35, 1.1], [3.95, 0.75, 0.85], [-3.2, -2.55, 1.05]].forEach(([x, z, size], index) => place(createTree(size, index + 1), x, z, 0.03));
   [[-0.5, -3.95, 1.25], [-2.55, -3.6, 1.35], [-3.35, 0.65, 0.85], [1.75, -4, 1.15]].forEach(([x, z, size], index) => place(createPine(size, index + 3), x, z, 0.03));
   [[3.25, 2.35, 1.2], [2.55, 3.35, 0.95]].forEach(([x, z, size], index) => {
@@ -607,9 +627,11 @@ export function createHeroScene(container, getHour) {
     const gap = ((getHour() - hour + 36) % 24) - 12;
     hour = (hour + damp(0, gap, 5, realDelta) + 24) % 24;
     updateLight();
-    const { wind } = islandPower(hour);
+    const { solar, wind } = islandPower(hour);
     turbines.forEach(({ rotor }, index) => { rotor.rotation.z -= delta * wind * (0.36 + index * 0.08); });
     waterfall.update(time);
+    sendWind(delta, wind / 5);
+    sendSolar(delta, solar / 6);
     movePondLife(time);
     waveClothes(laundry, time);
     butterflies.forEach((move) => move(time, night < 0.5));
