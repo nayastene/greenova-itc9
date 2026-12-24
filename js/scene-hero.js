@@ -257,6 +257,186 @@ function skyAt(hour) {
   return [mix(fromTop, toTop), mix(fromBottom, toBottom)];
 }
 
+function createDuck(parent, size, plumage) {
+  const duck = group(parent);
+  const feathers = paint(plumage, { roughness: 0.9 });
+  add(duck, new THREE.SphereGeometry(0.11, 22, 14).scale(1.45, 0.78, 0.95), feathers, [0, 0.05, 0]);
+  add(duck, new THREE.ConeGeometry(0.05, 0.12, 10), feathers, [-0.17, 0.09, 0], [0, 0, 1.05]);
+  [-1, 1].forEach((sideSign) => add(duck, new THREE.SphereGeometry(0.075, 14, 10).scale(1.4, 0.65, 0.35), paint("#e7dfcb"), [-0.02, 0.075, sideSign * 0.095]));
+  add(duck, cylinder(0.034, 0.05, 0.12, 12), feathers, [0.11, 0.13, 0], [0, 0, -0.25]);
+  add(duck, new THREE.SphereGeometry(0.058, 18, 12), feathers, [0.135, 0.205, 0]);
+  add(duck, roundedBox(0.075, 0.018, 0.05, 0.008), paint("#ef8d2b"), [0.205, 0.195, 0]);
+  [-1, 1].forEach((sideSign) => add(duck, new THREE.SphereGeometry(0.009, 8, 6), paint("#1d2426", { roughness: 0.2 }), [0.168, 0.22, sideSign * 0.042]));
+  duck.scale.setScalar(size);
+  return bake(duck);
+}
+
+function createPondLife(parent) {
+  const ducks = [createDuck(parent, 1.15, "#fbf8ee"), createDuck(parent, 0.68, "#f6d765"), createDuck(parent, 0.62, "#f6d765"), createDuck(parent, 0.65, "#f6d765")];
+  const fish = group(parent);
+  add(fish, new THREE.SphereGeometry(0.07, 16, 12).scale(1.7, 0.85, 0.6), paint("#f08a3c", { roughness: 0.35 }));
+  add(fish, new THREE.ConeGeometry(0.06, 0.11, 4).scale(1, 1, 0.3), paint("#f6b04f"), [-0.15, 0, 0], [0, 0, -Math.PI / 2]);
+  add(fish, new THREE.SphereGeometry(0.045, 10, 8).scale(1, 0.7, 0.72), paint("#fff4e2"), [0.02, 0.035, 0]);
+  bake(fish);
+
+  const rings = Array.from({ length: 7 }, () => {
+    const ring = add(parent, new THREE.RingGeometry(0.86, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }), [0, -0.158, 0], [-Math.PI / 2, 0, 0]);
+    ring.castShadow = false;
+    return ring;
+  });
+  const showRing = (ring, x, z, ratio, size, strength) => {
+    ring.position.set(x, -0.158, z);
+    ring.scale.setScalar(0.05 + ratio * size);
+    ring.material.opacity = (1 - ratio) * strength;
+  };
+  const pathAt = (angle) => [POND.x - 0.28 + Math.cos(angle) * 0.62, POND.z - 0.62 + Math.sin(angle) * 0.3];
+
+  return (time) => {
+    ducks.forEach((duck, index) => {
+      const angle = time * 0.26 - (index === 0 ? 0 : 0.34 + index * 0.27);
+      const [x, z] = pathAt(angle);
+      const [nextX, nextZ] = pathAt(angle + 0.05);
+      duck.position.set(x, -0.165 + Math.sin(time * 2.6 + index) * 0.007, z);
+      duck.rotation.y = -Math.atan2(nextZ - z, nextX - x);
+      duck.rotation.z = Math.sin(time * 2.1 + index) * 0.045;
+      showRing(rings[index], x, z, (time * 0.55 + index * 0.31) % 1, 0.3, 0.3);
+    });
+    const cycle = (time % 6.5) / 1.1;
+    const jumping = cycle < 1;
+    fish.visible = jumping;
+    if (jumping) {
+      fish.position.set(-3.18 + cycle * 0.56, -0.25 + Math.sin(cycle * Math.PI) * 0.55, 2.12);
+      fish.rotation.z = Math.cos(cycle * Math.PI) * 1.1;
+    }
+    [0, 1, 2].forEach((index) => {
+      const ratio = ((time % 6.5) - (index === 0 ? 0 : 0.95 + (index - 1) * 0.22)) / 1.5;
+      showRing(rings[4 + index], index === 0 ? -3.18 : -2.62, 2.12, clamp(ratio, 0, 1), 0.42, ratio > 0 ? 0.65 : 0);
+    });
+  };
+}
+
+function createGarden(parent) {
+  const garden = group(parent, [0.1, groundHeight(0.1, 2.85), 2.85], [0, 0.12, 0]);
+  const plank = paint("#9a6a42");
+  add(garden, box(1.25, 0.09, 0.86), paint("#5d4130", { roughness: 1 }), [0, 0.03, 0]);
+  [-0.44, 0.44].forEach((z) => add(garden, box(1.33, 0.13, 0.045), plank, [0, 0.045, z]));
+  [-0.645, 0.645].forEach((x) => add(garden, box(0.045, 0.13, 0.9), plank, [x, 0.045, 0]));
+  const leaf = paint("#69b04c", { side: THREE.DoubleSide, flatShading: true });
+  const deep = paint("#3f8a45", { side: THREE.DoubleSide, flatShading: true });
+  for (let column = 0; column < 5; column += 1) {
+    const x = (column - 2) * 0.24;
+    const cabbage = group(garden, [x, 0.1, -0.26]);
+    add(cabbage, new THREE.IcosahedronGeometry(0.058, 1), leaf, [0, 0.03, 0]);
+    for (let index = 0; index < 6; index += 1) add(cabbage, new THREE.SphereGeometry(0.075, 7, 4, 0, 1.4, 0.6, 1), deep, [0, 0.01, 0], [0, index * 1.05, 0]);
+    const carrot = group(garden, [x, 0.08, 0.02]);
+    add(carrot, new THREE.ConeGeometry(0.032, 0.07, 9), paint("#ef8d2b"), [0, 0.01, 0], [Math.PI, 0, 0]);
+    for (let index = 0; index < 5; index += 1) add(carrot, new THREE.ConeGeometry(0.012, 0.16, 4), deep, [Math.cos(index * 1.3) * 0.022, 0.11, Math.sin(index * 1.3) * 0.022], [Math.sin(index) * 0.35, 0, Math.cos(index) * 0.35]);
+    const stake = group(garden, [x, 0.08, 0.28]);
+    add(stake, cylinder(0.008, 0.008, 0.36, 6), plank, [0, 0.17, 0]);
+    for (let index = 0; index < 4; index += 1) {
+      add(stake, new THREE.IcosahedronGeometry(0.047, 0), deep, [Math.cos(index * 2.2) * 0.035, 0.1 + index * 0.065, Math.sin(index * 2.2) * 0.035]);
+      add(stake, new THREE.SphereGeometry(0.025, 10, 8), paint("#d8402f", { roughness: 0.3 }), [Math.cos(index * 2.2 + 1.2) * 0.058, 0.09 + index * 0.065, Math.sin(index * 2.2 + 1.2) * 0.058]);
+    }
+  }
+}
+
+function createLaundry(parent) {
+  const line = group(parent, [-0.35, 0, -1.25], [0, -0.1, 0]);
+  const wood = paint("#8b5a38");
+  const base = groundHeight(-0.35, -1.25);
+  [-0.85, 0.85].forEach((x) => {
+    add(line, cylinder(0.022, 0.028, 0.95, 8), wood, [x, base + 0.44, 0]);
+    add(line, box(0.03, 0.03, 0.3), wood, [x, base + 0.87, 0]);
+  });
+  add(line, cylinder(0.005, 0.005, 1.7, 5), paint("#f3efe2"), [0, base + 0.87, 0], [0, 0, Math.PI / 2]);
+  return [["#f7f4ea", 0.4, 0.44], ["#4aa8cf", 0.27, 0.36], ["#e2607a", 0.27, 0.34], ["#f2b705", 0.32, 0.4]].map(([color, width, height], index) => {
+    const geometry = new THREE.PlaneGeometry(width, height, 10, 10);
+    geometry.translate(0, -height / 2, 0);
+    const cloth = add(line, geometry, paint(color, { side: THREE.DoubleSide, roughness: 1 }), [-0.58 + index * 0.39, base + 0.87, 0]);
+    return { cloth, height, base: geometry.attributes.position.array.slice() };
+  });
+}
+
+function waveClothes(clothes, time) {
+  clothes.forEach(({ cloth, height, base }, order) => {
+    const { array } = cloth.geometry.attributes.position;
+    for (let index = 0; index < array.length; index += 3) {
+      const drop = -base[index + 1] / height;
+      array[index + 2] = drop * (0.06 + Math.sin(time * 1.5 + order) * 0.05) + Math.sin(time * 3.4 + base[index] * 11 + drop * 4 + order) * 0.032 * drop;
+    }
+    cloth.geometry.attributes.position.needsUpdate = true;
+    cloth.geometry.computeVertexNormals();
+  });
+}
+
+function createButterflies(parent) {
+  return ["#f2b705", "#e97f9b", "#6fc3e8", "#ffffff"].map((color, index) => {
+    const butterfly = group(parent);
+    const material = paint(color, { side: THREE.DoubleSide, roughness: 0.8 });
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -0.03);
+    shape.bezierCurveTo(0.05, -0.1, 0.12, -0.06, 0.07, 0);
+    shape.bezierCurveTo(0.16, 0.03, 0.13, 0.13, 0.05, 0.1);
+    shape.quadraticCurveTo(0.01, 0.07, 0, 0.03);
+    const wings = [0, 1].map((sideIndex) => {
+      const hinge = group(butterfly);
+      const wing = add(hinge, new THREE.ShapeGeometry(shape, 8), material, [0, 0, 0], [-Math.PI / 2, 0, 0]);
+      wing.castShadow = false;
+      if (sideIndex) hinge.scale.x = -1;
+      return hinge;
+    });
+    add(butterfly, cylinder(0.007, 0.005, 0.12, 6), paint("#3a2c22"), [0, 0, 0], [Math.PI / 2, 0, 0]);
+    const home = [[1.0, 2.5], [-0.9, 3.2], [3.3, 1.6], [0.2, 2.7]][index];
+    return (time, visible) => {
+      butterfly.visible = visible;
+      const phase = time * 0.5 + index * 2.3;
+      const x = home[0] + Math.sin(phase * 1.3) * 0.65;
+      const z = home[1] + Math.cos(phase) * 0.5;
+      butterfly.position.set(x, groundHeight(x, z) + 0.42 + Math.sin(phase * 2.7) * 0.16, z);
+      butterfly.rotation.y = phase * 1.1;
+      const flap = Math.sin(time * 15 + index) * 0.95;
+      wings[0].rotation.z = flap;
+      wings[1].rotation.z = -flap;
+    };
+  });
+}
+
+function createFireflies(parent) {
+  const random = createRandom(808);
+  const seeds = Array.from({ length: 46 }, () => {
+    const angle = random() * Math.PI * 2;
+    const radius = 1 + random() * 3.5;
+    return { x: Math.cos(angle) * radius, z: Math.sin(angle) * radius, phase: random() * 20 };
+  });
+  const flies = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.026, 1), new THREE.MeshBasicMaterial({ color: linear("#e6ff8a"), toneMapped: false }), seeds.length);
+  flies.frustumCulled = false;
+  parent.add(flies);
+  const helper = new THREE.Object3D();
+  return (time, night) => {
+    flies.visible = night > 0.05;
+    if (!flies.visible) return;
+    seeds.forEach(({ x, z, phase }, index) => {
+      helper.position.set(x + Math.sin(time * 0.5 + phase) * 0.4, groundHeight(x, z) + 0.45 + Math.sin(time * 0.8 + phase * 2) * 0.28, z + Math.cos(time * 0.4 + phase) * 0.4);
+      helper.scale.setScalar(Math.max(Math.sin(time * 1.6 + phase * 3), 0.0001) * night);
+      helper.updateMatrix();
+      flies.setMatrixAt(index, helper.matrix);
+    });
+    flies.instanceMatrix.needsUpdate = true;
+  };
+}
+
+function createShootingStar(parent) {
+  const material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+  const star = add(parent, new THREE.ConeGeometry(0.025, 1.7, 6), material, [0, 0, -9], [0, 0, 2.15]);
+  star.castShadow = false;
+  return (time, night) => {
+    const ratio = ((time + 5) % 8.5) / 0.95;
+    material.opacity = ratio < 1 ? Math.sin(ratio * Math.PI) * night : 0;
+    star.position.x = 6.5 - ratio * 7;
+    star.position.y = 7.4 - ratio * 4.6;
+  };
+}
+
 export function islandPower(hour) {
   const altitude = Math.sin(((hour - 6) / 12) * Math.PI);
   return {
@@ -285,6 +465,8 @@ export function createHeroScene(container, getHour) {
   createIsland(root);
   const waterfall = createWaterfall(root);
   const boat = createDock(root);
+  createGarden(root);
+  const laundry = createLaundry(root);
 
   const place = (item, x, z, sink = 0) => {
     item.position.set(x, groundHeight(x, z) - sink, z);
@@ -352,7 +534,7 @@ export function createHeroScene(container, getHour) {
 
   const isOpenField = (x, z) =>
     Math.hypot(x, z) < 4.75 && Math.hypot(x - POND.x, z - POND.z) > POND.radius * 1.18 && streamDistance(x, z) > 0.62 &&
-    !(Math.abs(x - 2.25) < 1.55 && Math.abs(z + 0.75) < 1.25) && !(z > 0.7 && Math.abs(x - 1.55) < 0.55);
+    !(Math.abs(x - 2.25) < 1.55 && Math.abs(z + 0.75) < 1.25) && !(z > 0.7 && Math.abs(x - 1.55) < 0.55) && !(Math.abs(x - 0.1) < 0.75 && Math.abs(z - 2.85) < 0.55);
   createGrass(root, 950, 901, (random) => {
     const angle = random() * Math.PI * 2;
     const radius = Math.sqrt(random()) * 4.8;
@@ -377,6 +559,8 @@ export function createHeroScene(container, getHour) {
   });
   const birds = createBirds(scene);
   const { sun: sunBall, moon, stars } = createSky(scene);
+  const moveShootingStar = createShootingStar(scene);
+  let night = 0;
 
   const anchorAt = (x, y, z) => group(root, [x, y, z]);
   const pick = (id) => ({ href: "#energi", label: "Lihat cara kerjanya", onClick: () => document.dispatchEvent(new CustomEvent("pilihenergi", { detail: { id } })) });
@@ -390,7 +574,7 @@ export function createHeroScene(container, getHour) {
     const altitude = Math.sin(angle);
     const day = smooth(-0.08, 0.3, altitude);
     const dusk = smooth(-0.2, 0.05, altitude) * (1 - smooth(0.1, 0.55, altitude));
-    const night = 1 - day;
+    night = 1 - day;
 
     sunBall.position.set(-Math.cos(angle) * 9.4, altitude * 6.4 - 0.4, -7);
     sunBall.visible = altitude > -0.35;
@@ -425,6 +609,11 @@ export function createHeroScene(container, getHour) {
     const { wind } = islandPower(hour);
     turbines.forEach(({ rotor }, index) => { rotor.rotation.z -= delta * wind * (0.36 + index * 0.08); });
     waterfall.update(time);
+    movePondLife(time);
+    waveClothes(laundry, time);
+    butterflies.forEach((move) => move(time, night < 0.5));
+    moveFireflies(time, night);
+    moveShootingStar(time, night);
     animateSway(swaying, time);
     boat.position.y = -0.12 + Math.sin(time * 1.4) * 0.014;
     boat.rotation.z = Math.sin(time * 1.1) * 0.035;
@@ -442,7 +631,10 @@ export function createHeroScene(container, getHour) {
     });
   }
 
-  bake(root, [...crownsOf(swaying), ...turbines.map(({ rotor }) => rotor), boat]);
+  bake(root, [...crownsOf(swaying), ...turbines.map(({ rotor }) => rotor), boat, ...laundry.map(({ cloth }) => cloth)]);
+  const movePondLife = createPondLife(root);
+  const butterflies = createButterflies(root);
+  const moveFireflies = createFireflies(root);
   updateLight();
   return stage;
 }
