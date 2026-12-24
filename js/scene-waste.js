@@ -70,14 +70,14 @@ function createBin(id, name) {
 function createPark(root) {
   const paving = [];
   const tones = ["#cfd3c8", "#c4c9bd", "#d9dbd0", "#bcc3b8"];
-  for (let row = 0; row < 15; row += 1) {
+  for (let row = 0; row < 21; row += 1) {
     for (let column = 0; column < 19; column += 1) {
       paving.push({ position: [(column - 9) * 0.76 + (row % 2) * 0.38, -0.05, (row - 2.6) * 0.62], color: tones[(row * 5 + column * 3) % 4] });
     }
   }
   const tiles = instances(root, roundedBox(0.735, 0.1, 0.595, 0.02, 2), paint("#ffffff", { roughness: 0.95 }), paving);
   tiles.castShadow = false;
-  add(root, box(15.4, 0.12, 9.8), paint("#8f978c", { roughness: 1 }), [0, -0.12, 2]).castShadow = false;
+  add(root, box(15.4, 0.12, 13.4), paint("#8f978c", { roughness: 1 }), [0, -0.12, 3.8]).castShadow = false;
   add(root, box(15.4, 0.34, 4.6), turfMaterial(4), [0, -0.1, -4.7]).castShadow = false;
 
   const hedge = paint("#ffffff", { flatShading: true, roughness: 0.95 });
