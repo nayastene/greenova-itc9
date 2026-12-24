@@ -9,9 +9,9 @@ import { buildGeothermal } from "./energy/geotermal.js";
 const builders = {
   surya: { build: buildSolar, lift: -1.35, scale: 1.12 },
   angin: { build: buildWind, lift: -2.35, scale: 1.12 },
-  hidro: { build: buildHydro, lift: -1.6, scale: 1.1 },
+  hidro: { build: buildHydro, lift: -1.62, scale: 1.12, maxYaw: 0.95 },
   biomassa: { build: buildBiomass, lift: -1.2, scale: 1.08 },
-  geotermal: { build: buildGeothermal, lift: 0.35, scale: 1.12 }
+  geotermal: { build: buildGeothermal, lift: 0.35, scale: 1.12, maxYaw: 1.2 }
 };
 
 export function createEnergyScene(container, getState) {
@@ -56,6 +56,7 @@ export function createEnergyScene(container, getState) {
   function swapModel() {
     if (current) current.holder.visible = false;
     current = getModel(nextId);
+    stage.setMaxYaw(builders[nextId].maxYaw);
     nextId = null;
     size = 0;
     level = 0;

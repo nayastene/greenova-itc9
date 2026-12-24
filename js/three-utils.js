@@ -157,7 +157,7 @@ export function createStage(container, options) {
     drag.moved += Math.abs(moveX) + Math.abs(moveY);
     Object.assign(drag, { x: event.clientX, y: event.clientY });
     if (!canRotate) return;
-    view.yaw += moveX * 0.007;
+    turn(moveX * 0.007);
     view.speed = moveX * 0.007;
     view.targetPitch = clamp(view.targetPitch + moveY * 0.003, -0.16, 0.34);
   });
@@ -183,6 +183,17 @@ export function createStage(container, options) {
     event.preventDefault();
     view.speed = event.key === "ArrowLeft" ? -0.06 : 0.06;
   });
+
+  function turn(amount) {
+    const limit = stage.maxYaw || Infinity;
+    view.yaw = clamp(view.yaw + amount, -limit, limit);
+  }
+
+  stage.setMaxYaw = (limit) => {
+    stage.maxYaw = limit;
+    view.speed = 0;
+    if (limit) view.yaw = 0;
+  };
 
   const up = new THREE.Vector3(0, 1, 0);
   const side = new THREE.Vector3().crossVectors(up, offset).normalize();
@@ -259,7 +270,7 @@ export function createStage(container, options) {
 
     if (canRotate) {
       if (!drag.active) {
-        view.yaw += view.speed;
+        turn(view.speed);
         view.speed = damp(view.speed, 0, 5, delta);
       }
       view.pitch = damp(view.pitch, view.targetPitch, 8, delta);
