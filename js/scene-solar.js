@@ -3,7 +3,8 @@ import {
   add, animateSway, bake, box, createCloud, createGlow, createGrass, createHouse, createPalm, createRock, createTree, createWaterTank, crownsOf,
   cylinder, group, instances, linear, metal, paint, roundedBox, solarMaterial, turfMaterial
 } from "./models.js";
-import { createFlow } from "./energy/parts.js";
+import { createPole, createPowerLines } from "./energy/grid.js";
+import { createWorker } from "./energy/parts.js";
 
 const PANEL_LIMIT = 192;
 const PANEL_RATIO = 0.5;
@@ -66,7 +67,7 @@ export function createSolarScene(container, getState) {
   add(root, box(1.15, 0.03, 1.5), paint("#b4b9b0", { roughness: 1 }), [1.65, 0.012, 1.75]);
   createScooter(root, 1.62, 1.7, 1.25);
 
-  const meter = group(root, [1.25, 0, 0.8]);
+  const meter = group(root, [0.95, 0, 1.22]);
   add(meter, roundedBox(0.3, 0.4, 0.09, 0.03), paint("#eef2ef", { roughness: 0.4 }), [0, 0.86, 0]);
   add(meter, roundedBox(0.19, 0.1, 0.02, 0.008), paint("#12332c", { emissive: "#4fd8a0", emissiveIntensity: 0.7 }), [0, 0.93, 0.045]);
   const dial = group(meter, [0, 0.79, 0.055]);
@@ -87,7 +88,7 @@ export function createSolarScene(container, getState) {
     root.add(tree);
     return tree;
   });
-  [[-2.5, 1.7, 0.17], [2.75, 1.55, 0.13], [-2.25, 1.95, 0.11]].forEach(([x, z, size], index) => {
+  [[-2.5, 1.7, 0.17], [2.55, 2.05, 0.13], [-2.25, 1.95, 0.11]].forEach(([x, z, size], index) => {
     const rock = createRock(size, index + 2);
     rock.position.set(x, 0.02, z);
     root.add(rock);
@@ -119,7 +120,22 @@ export function createSolarScene(container, getState) {
   let layoutKey = "";
   let changeAge = 0;
 
-  const flow = createFlow(house.group, [[-1.6, 2.02, 0.4], [-1.86, 1.62, 1.1], [-1.72, 1.25, 1.36], [-1.3, 0.7, 1.4]], 14, "#ffc928", 0.035);
+  root.updateMatrixWorld(true);
+  const onRoof = (x, y, z) => root.worldToLocal(slope.localToWorld(new THREE.Vector3(x, y, z))).toArray();
+  const edge = roofLength / 2;
+  const flow = createPowerLines(root, [
+    [{ path: [onRoof(-0.1, 0.1, 0), onRoof(-0.9, 0.1, 0), onRoof(-1.22, 0.1, 0.06), onRoof(-1.25, 0.1, 0.35), onRoof(-1.25, 0.1, edge - 0.06), onRoof(-1.25, 0.03, edge + 0.05), [-1.4, 1.02, 1.03], [-1.4, 0.76, 0.98]] }],
+    [{ path: [[-1.16, 0.2, 1.0], [-1.06, 0.05, 1.12], [-0.9, 0.05, 1.25], [0.0, 0.055, 1.27], [0.75, 0.05, 1.26], [0.92, 0.1, 1.24], [0.95, 0.4, 1.22], [0.95, 0.66, 1.23]] }]
+  ]);
+  const pole = createPole(root, [2.72, 0, 1.3], 2.15, -1.2, true);
+  const gridLine = createPowerLines(root, [[[pole.hooks[0], [1.06, 1.05, 1.24], 0.16]]]);
+  const outdoorUnit = group(root, [1.83, 0.62, -0.2], [0, Math.PI / 2, 0]);
+  add(outdoorUnit, roundedBox(0.52, 0.36, 0.2, 0.025), paint("#f4f6f4", { roughness: 0.4 }));
+  add(outdoorUnit, cylinder(0.14, 0.14, 0.01, 28), paint("#39474a"), [-0.08, 0, 0.102], [Math.PI / 2, 0, 0]);
+  const fan = group(outdoorUnit, [-0.08, 0, 0.112]);
+  [0, 1, 2, 3].forEach((index) => add(fan, box(0.24, 0.035, 0.004), paint("#8b9799"), [0, 0, 0], [0, 0, (index * Math.PI) / 4]));
+  [-0.18, 0.18].forEach((x) => add(outdoorUnit, box(0.03, 0.03, 0.24), metal("#8b9799"), [x, -0.195, -0.02]));
+  const resident = createWorker(root, [-0.72, 0.02, 1.85], 0.4, "#4aa8cf", 2.1);
 
   const sun = group(scene);
   const disc = add(sun, new THREE.SphereGeometry(0.5, 30, 20), new THREE.MeshBasicMaterial({ color: linear("#ffcf3f"), toneMapped: false }));
@@ -191,7 +207,7 @@ export function createSolarScene(container, getState) {
   let coverage = 0;
   stage.addPin(group(slope, [roofWidth * 0.36, 0.35, -roofLength * 0.2]), { title: "Panel di atap", text: "Satu panel berdaya 550 Wp dan luasnya sekitar 2,6 m². Saat luas atap berubah, ukuran panel di gambar ikut menyesuaikan skalanya." });
   stage.addPin(group(root, [-1.4, 1.0, 1.0]), { title: "Baterai", text: "Garis hijau menunjukkan seberapa besar kebutuhanmu yang terpenuhi. Baterai menyimpan listrik siang untuk dipakai malam hari." });
-  stage.addPin(group(root, [1.25, 1.3, 0.85]), { title: "Meteran listrik", text: "Makin banyak listrik dari atap, makin sedikit yang dibeli dari jaringan." });
+  stage.addPin(group(root, [0.95, 1.28, 1.25]), { title: "Meteran listrik", text: "Kalau listrik dari atap belum cukup, sisanya dibeli dari jaringan. Lihat titik kuning di kabel yang datang dari tiang." });
 
   function update(delta, time, realDelta) {
     const state = getState();
@@ -207,7 +223,11 @@ export function createSolarScene(container, getState) {
       cloud.position.x = x + Math.sin(time * 0.12 + index * 2) * 0.7 - brightness * (index === 1 ? 1.2 : 0);
       cloud.scale.setScalar(size * (1.35 - brightness * 0.55));
     });
-    flow(delta, 0.14 + coverage * 0.45, state.installed ? 0.2 + coverage * 0.8 : 0);
+    flow(delta, state.installed ? 0.2 + coverage * 0.8 : 0);
+    gridLine(delta, Math.max(1 - coverage, 0));
+    fan.rotation.z -= delta * 7;
+    resident.worker.rotation.y = 0.4 + Math.sin(time * 0.6) * 0.35;
+    resident.swing(time * 0.35, 0.25);
     pointer.rotation.z = 1.9 - coverage * 3.8 + Math.sin(time * 3) * 0.03;
     cells.forEach((cell, index) => {
       cell.scale.x = damp(cell.scale.x, coverage > index / 4 + 0.02 ? 1 : 0.25, 7, realDelta);
