@@ -1,0 +1,292 @@
+import { clamp, reducedMotion } from "./ui.js";
+
+export const damp = (from, to, speed, delta) => from + (to - from) * (1 - Math.exp(-speed * delta));
+
+export const isDark = () => document.documentElement.dataset.theme === "dark";
+
+function createEnvironment(renderer) {
+  const room = new THREE.Scene();
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(20, 24, 12),
+    new THREE.MeshBasicMaterial({ color: 0x9fbcc4, side: THREE.BackSide })
+  );
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(20, 24),
+    new THREE.MeshBasicMaterial({ color: 0x46604a })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -4;
+  room.add(dome, floor);
+
+  [[-8, 10, 6, 7], [9, 8, -4, 5], [2, 13, -8, 6]].forEach(([x, y, z, size]) => {
+    const lamp = new THREE.Mesh(
+      new THREE.PlaneGeometry(size, size),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+    );
+    lamp.material.color.multiplyScalar(5);
+    lamp.position.set(x, y, z);
+    lamp.lookAt(0, 0, 0);
+    room.add(lamp);
+  });
+
+  const generator = new THREE.PMREMGenerator(renderer);
+  const texture = generator.fromScene(room, 0.05).texture;
+  generator.dispose();
+  disposeObject(room);
+  return texture;
+}
+
+export function disposeObject(object) {
+  object.traverse((node) => {
+    if (node.geometry) node.geometry.dispose();
+    [node.material].flat().filter(Boolean).forEach((material) => {
+      Object.values(material).forEach((value) => value && value.isTexture && value.dispose());
+      material.dispose();
+    });
+    if (node.isInstancedMesh) node.dispose();
+  });
+}
+
+export function createStage(container, options) {
+  const { label, position, target = [0, 0, 0], fov = 32, aspect = 1.2, shadow = 8, canRotate = true, onFrame } = options;
+
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const canvas = renderer.domElement;
+  canvas.tabIndex = 0;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", label);
+  container.prepend(canvas);
+
+  const scene = new THREE.Scene();
+  scene.environment = createEnvironment(renderer);
+
+  const root = new THREE.Group();
+  scene.add(root);
+
+  const lookAt = new THREE.Vector3(...target);
+  const offset = new THREE.Vector3(...position).sub(lookAt);
+  const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 200);
+
+  const sky = new THREE.HemisphereLight(0xe3f4ff, 0x6f8a5c, 0.55);
+  const sun = new THREE.DirectionalLight(0xfff0d2, 2.1);
+  sun.position.set(6, 10, 7);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.025;
+  sun.shadow.radius = 4;
+  Object.assign(sun.shadow.camera, { left: -shadow, right: shadow, top: shadow, bottom: -shadow, near: 0.5, far: 50 });
+  scene.add(sky, sun, sun.target);
+
+  const stage = { container, canvas, renderer, scene, root, camera, sky, sun, lookAt, offset, time: 0 };
+  const pins = [];
+  const drag = { active: false, moved: 0, x: 0, y: 0 };
+  const view = { yaw: 0, speed: 0, pitch: 0, targetPitch: 0 };
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const projected = new THREE.Vector3();
+  let zoomOut = 1;
+  let frame = 0;
+  let previous = 0;
+  let nightAmount = isDark() ? 1 : 0;
+
+  stage.getPointerRay = (event) => {
+    const box = canvas.getBoundingClientRect();
+    pointer.set(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    return raycaster;
+  };
+
+  stage.pick = (event) => {
+    const hit = stage.getPointerRay(event).intersectObject(root, true).find((item) => item.object.visible);
+    let node = hit ? hit.object : null;
+    while (node && !node.userData.onPick) node = node.parent;
+    return node;
+  };
+
+  stage.addPin = (anchor, content) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "stage-pin";
+    button.setAttribute("aria-label", content.title);
+    button.addEventListener("click", () => openPopup(stage, button, content));
+    container.append(button);
+    pins.push({ anchor, button });
+  };
+
+  stage.clearPins = () => {
+    pins.splice(0).forEach(({ button }) => button.remove());
+    closePopup(container);
+  };
+
+  canvas.addEventListener("pointerdown", (event) => {
+    Object.assign(drag, { active: true, moved: 0, x: event.clientX, y: event.clientY });
+    canvas.setPointerCapture(event.pointerId);
+    container.classList.add("is-dragging");
+  });
+
+  canvas.addEventListener("pointermove", (event) => {
+    if (!drag.active) {
+      if (event.pointerType === "mouse") {
+        const node = stage.pick(event);
+        container.classList.toggle("is-pointing", Boolean(node));
+        if (stage.onHover) stage.onHover(node);
+      }
+      return;
+    }
+    const moveX = event.clientX - drag.x;
+    const moveY = event.clientY - drag.y;
+    drag.moved += Math.abs(moveX) + Math.abs(moveY);
+    Object.assign(drag, { x: event.clientX, y: event.clientY });
+    if (!canRotate) return;
+    view.yaw += moveX * 0.007;
+    view.speed = moveX * 0.007;
+    view.targetPitch = clamp(view.targetPitch + moveY * 0.003, -0.16, 0.34);
+  });
+
+  const endDrag = (event) => {
+    if (!drag.active) return;
+    drag.active = false;
+    container.classList.remove("is-dragging");
+    if (event.type !== "pointerup" || drag.moved > 8) return;
+    const node = stage.pick(event);
+    if (node) node.userData.onPick(node);
+    else closePopup(container);
+  };
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("pointerleave", () => {
+    container.classList.remove("is-pointing");
+    if (stage.onHover) stage.onHover(null);
+  });
+
+  canvas.addEventListener("keydown", (event) => {
+    if (!canRotate || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    view.speed = event.key === "ArrowLeft" ? -0.06 : 0.06;
+  });
+
+  const up = new THREE.Vector3(0, 1, 0);
+  const side = new THREE.Vector3().crossVectors(up, offset).normalize();
+  const cameraOffset = new THREE.Vector3();
+
+  function placeCamera() {
+    cameraOffset.copy(offset).applyAxisAngle(side, -view.pitch).multiplyScalar(zoomOut);
+    camera.position.copy(lookAt).add(cameraOffset);
+    camera.lookAt(lookAt);
+  }
+
+  function placePins() {
+    pins.forEach(({ anchor, button }) => {
+      anchor.getWorldPosition(projected).project(camera);
+      const x = (projected.x * 0.5 + 0.5) * container.clientWidth;
+      const y = (-projected.y * 0.5 + 0.5) * container.clientHeight;
+      button.style.transform = `translate(${x}px, ${y}px)`;
+    });
+  }
+
+  function applyNight(delta) {
+    if (stage.manualLight) return;
+    nightAmount = damp(nightAmount, isDark() ? 1 : 0, 4, delta);
+    sun.intensity = 2.1 - nightAmount * 1.25;
+    sun.color.setRGB(1 - nightAmount * 0.32, 0.9 - nightAmount * 0.1, 0.72 + nightAmount * 0.28);
+    sky.intensity = 0.55 - nightAmount * 0.18;
+    renderer.toneMappingExposure = 1 - nightAmount * 0.04;
+  }
+
+  function render(now) {
+    frame = requestAnimationFrame(render);
+    const delta = Math.min((now - previous) / 1000, 0.05);
+    previous = now;
+    const motion = reducedMotion.matches ? 0.15 : 1;
+    stage.time += delta * motion;
+
+    if (canRotate) {
+      if (!drag.active) {
+        view.yaw += view.speed;
+        view.speed = damp(view.speed, 0, 5, delta);
+      }
+      view.pitch = damp(view.pitch, view.targetPitch, 8, delta);
+      root.rotation.y = view.yaw + Math.sin(stage.time * 0.22) * 0.12;
+    }
+
+    applyNight(delta);
+    placeCamera();
+    onFrame(delta * motion, stage.time, delta);
+    renderer.render(scene, camera);
+    placePins();
+  }
+
+  new ResizeObserver(() => {
+    const { clientWidth: width, clientHeight: height } = container;
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    zoomOut = Math.max(1, aspect / camera.aspect);
+    camera.updateProjectionMatrix();
+    placeCamera();
+    renderer.render(scene, camera);
+  }).observe(container);
+
+  new IntersectionObserver(([entry]) => {
+    cancelAnimationFrame(frame);
+    stage.isRunning = entry.isIntersecting;
+    if (!entry.isIntersecting) return;
+    previous = performance.now();
+    frame = requestAnimationFrame(render);
+    container.classList.add("is-ready");
+  }).observe(container);
+
+  return stage;
+}
+
+export function closePopup(container) {
+  const popup = container.querySelector(".stage-popup");
+  if (!popup) return;
+  container.querySelectorAll(".stage-pin").forEach((pin) => pin.classList.remove("is-open"));
+  popup.remove();
+}
+
+function openPopup(stage, button, content) {
+  const wasOpen = button.classList.contains("is-open");
+  closePopup(stage.container);
+  if (wasOpen) return;
+
+  button.classList.add("is-open");
+  const popup = document.createElement("div");
+  popup.className = "stage-popup";
+  popup.setAttribute("role", "status");
+  popup.innerHTML = `
+    <h3>${content.title}</h3>
+    <p>${content.text}</p>
+    ${content.link ? `<a href="${content.link.href}">${content.link.label}</a>` : ""}
+    <button class="popup-close" type="button" aria-label="Tutup penjelasan"></button>
+  `;
+  popup.querySelector(".popup-close").addEventListener("click", () => {
+    closePopup(stage.container);
+    button.focus();
+  });
+  if (content.link && content.link.onClick) popup.querySelector("a").addEventListener("click", content.link.onClick);
+  stage.container.append(popup);
+}
+
+export function mountWhenNear(container, build) {
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    try {
+      build(container);
+    } catch (error) {
+      console.warn("Scene 3D tidak dapat dimuat:", error);
+      const message = container.querySelector(".stage-message");
+      if (message) message.textContent = "Model 3D tidak bisa ditampilkan di perangkat ini. Materi lain tetap bisa dipakai.";
+    }
+  }, { rootMargin: "500px 0px" });
+  observer.observe(container);
+}
