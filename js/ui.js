@@ -32,3 +32,28 @@ export function shuffle(items) {
   }
   return result;
 }
+
+export function animateNumber(element, target, format) {
+  const from = Number(element.dataset.value || 0);
+  const start = performance.now();
+  const duration = reducedMotion.matches ? 1 : 520;
+  element.dataset.value = target;
+  cancelAnimationFrame(Number(element.dataset.frame));
+
+  const step = (now) => {
+    const ratio = clamp((now - start) / duration, 0, 1);
+    element.textContent = format(from + (target - from) * (1 - (1 - ratio) ** 3));
+    if (ratio < 1) element.dataset.frame = requestAnimationFrame(step);
+  };
+  element.dataset.frame = requestAnimationFrame(step);
+}
+
+let toastTimer = 0;
+
+export function showToast(message) {
+  const toast = document.querySelector("#toast");
+  toast.textContent = message;
+  toast.classList.add("is-visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 4200);
+}

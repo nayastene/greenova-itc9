@@ -3,6 +3,8 @@ import { initHero } from "./feature-hero.js";
 import { initEnergy } from "./feature-energy.js";
 import { initWaste } from "./feature-waste.js";
 import { initGame } from "./feature-game.js";
+import { initSolar } from "./feature-solar.js";
+import { initCalculator } from "./feature-calc.js";
 
 const root = document.documentElement;
 const themeButton = document.querySelector(".theme-toggle");
@@ -89,4 +91,6 @@ initHero();
 initEnergy();
 initWaste();
 initGame();
+initSolar();
+initCalculator();
 initReveal();
