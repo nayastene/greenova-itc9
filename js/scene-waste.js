@@ -1,7 +1,7 @@
 import { createStage, damp } from "./three-utils.js";
 import {
   add, animateSway, bake, box, createCloud, createGrass, createPine, createRandom, createTree, crownsOf, cylinder, drawTexture, group,
-  instances, metal, paint, roughen, roundedBox
+  instances, metal, paint, roughen, roundedBox, turfMaterial
 } from "./models.js";
 import { createWasteItem } from "./waste-items.js";
 
@@ -78,7 +78,7 @@ function createPark(root) {
   const tiles = instances(root, roundedBox(0.735, 0.1, 0.595, 0.02, 2), paint("#ffffff", { roughness: 0.95 }), paving);
   tiles.castShadow = false;
   add(root, box(15.4, 0.12, 9.8), paint("#8f978c", { roughness: 1 }), [0, -0.12, 2]).castShadow = false;
-  add(root, box(15.4, 0.34, 4.6), paint("#5e9c42", { roughness: 1 }), [0, -0.1, -4.7]).castShadow = false;
+  add(root, box(15.4, 0.34, 4.6), turfMaterial(4), [0, -0.1, -4.7]).castShadow = false;
 
   const hedge = paint("#ffffff", { flatShading: true, roughness: 0.95 });
   const bushes = Array.from({ length: 44 }, (_, index) => ({

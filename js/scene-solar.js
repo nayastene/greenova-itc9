@@ -1,7 +1,7 @@
 import { createStage, damp, isDark } from "./three-utils.js";
 import {
   add, animateSway, bake, box, createCloud, createGlow, createGrass, createHouse, createPalm, createRock, createTree, createWaterTank, crownsOf,
-  cylinder, group, instances, linear, metal, paint, roundedBox, solarMaterial
+  cylinder, group, instances, linear, metal, paint, roundedBox, solarMaterial, turfMaterial
 } from "./models.js";
 import { createFlow } from "./energy/parts.js";
 
@@ -46,7 +46,7 @@ export function createSolarScene(container, getState) {
   });
   const { root, scene, sun: sunLight } = stage;
 
-  const lawn = add(root, cylinder(3.75, 3.62, 0.26, 72), paint("#61a042", { roughness: 0.96 }), [0, -0.13, 0]);
+  const lawn = add(root, cylinder(3.75, 3.62, 0.26, 72), turfMaterial(3), [0, -0.13, 0]);
   lawn.castShadow = false;
   add(root, cylinder(3.6, 3.3, 0.42, 72), paint("#8a6242", { roughness: 1 }), [0, -0.46, 0]);
   add(root, cylinder(3.3, 2.7, 0.34, 72), paint("#6c4d37", { roughness: 1 }), [0, -0.83, 0]);

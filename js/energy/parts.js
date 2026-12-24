@@ -1,6 +1,6 @@
 import {
   add, box, createGrass, createPalm, createPine, createTree, cylinder, group, instances, lathe, linear, metal, paint,
-  pipe, roundedBox
+  pipe, roundedBox, turfMaterial
 } from "../models.js";
 
 export function createSlab(parent, width, depth, height, material, y = 0, radius = 0.5) {
@@ -8,7 +8,7 @@ export function createSlab(parent, width, depth, height, material, y = 0, radius
 }
 
 export function createGround(parent, width = 7.4, depth = 5) {
-  createSlab(parent, width, depth, 0.3, paint("#64a344", { roughness: 0.95 }), -0.15);
+  createSlab(parent, width, depth, 0.3, turfMaterial(), -0.15);
   createSlab(parent, width - 0.08, depth - 0.08, 0.42, paint("#8a6242", { roughness: 1 }), -0.42);
   createSlab(parent, width - 0.3, depth - 0.3, 0.3, paint("#6c4d37", { roughness: 1 }), -0.68);
 }

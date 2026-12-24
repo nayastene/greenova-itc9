@@ -305,6 +305,46 @@ export function createRock(size, seed) {
   return rock;
 }
 
+export const windTime = { value: 0 };
+
+function grassBladeMaterial() {
+  const material = paint("#ffffff", { roughness: 0.95, side: THREE.DoubleSide }).clone();
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.windTime = windTime;
+    shader.vertexShader = `uniform float windTime;\n${shader.vertexShader}`.replace("#include <begin_vertex>", `
+      #include <begin_vertex>
+      float gust = sin(windTime * 1.9 + instanceMatrix[3].x * 1.6 + instanceMatrix[3].z * 0.9);
+      transformed.x += gust * position.y * 0.34;
+      transformed.z += cos(windTime * 1.4 + instanceMatrix[3].z * 2.1) * position.y * 0.16;
+    `);
+  };
+  return material;
+}
+
+export function turfMaterial(repeat = 0.35) {
+  const random = createRandom(515);
+  const map = drawTexture(512, 512, (context) => {
+    context.fillStyle = "#64a344";
+    context.fillRect(0, 0, 512, 512);
+    const tones = ["#5a963c", "#6fae4d", "#7bb957", "#528b38", "#69a848"];
+    for (let index = 0; index < 5200; index += 1) {
+      const x = random() * 512;
+      const y = random() * 512;
+      context.strokeStyle = tones[Math.floor(random() * tones.length)];
+      context.globalAlpha = 0.22 + random() * 0.4;
+      context.lineWidth = 1 + random() * 2.2;
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(x + (random() - 0.5) * 12, y - 6 - random() * 13);
+      context.stroke();
+    }
+  });
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(repeat, repeat);
+  return paint("#ffffff", { map, roughness: 0.96 });
+}
+
 export function createGrass(parent, count, seed, placeAt) {
   const random = createRandom(seed);
   const blade = new THREE.ConeGeometry(0.014, 0.13, 3);
@@ -323,7 +363,7 @@ export function createGrass(parent, count, seed, placeAt) {
       });
     }
   }
-  const grass = instances(parent, blade, paint("#ffffff", { roughness: 0.95 }), items);
+  const grass = instances(parent, blade, grassBladeMaterial(), items);
   grass.castShadow = false;
   return grass;
 }
