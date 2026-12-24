@@ -1,3 +1,4 @@
+import { createPowerLines } from "./energy/grid.js";
 import { createStage, damp } from "./three-utils.js";
 import {
   add, bake, box, createGlow, createRandom, cylinder, drawTexture, glass, group, lathe, linear, metal, paint, pipe, roughen, roundedBox
@@ -473,6 +474,27 @@ function createWasher(root) {
   };
 }
 
+const cableRoutes = {
+  lampu: [[-2.36, 0.36, -2.2], [-2.36, 0.1, -2.17], [-2.3, 0.02, -2.0], [-2.1, 0.02, -1.7], [-2.0, 0.03, -1.56]],
+  tv: [[-0.3, 0.42, -2.2], [-0.3, 0.14, -2.17], [-0.16, 0.03, -2.1], [0.02, 0.05, -2.02], [0.2, 0.2, -2.0]],
+  kipas: [[1.4, 0.42, -2.2], [1.4, 0.1, -2.17], [1.42, 0.015, -1.9], [1.44, 0.015, -1.0], [1.5, 0.015, -0.2], [1.3, 0.015, 0.35], [1.06, 0.03, 0.5]],
+  kulkas: [[1.62, 0.42, -2.2], [1.62, 0.12, -2.17], [1.68, 0.03, -2.08], [1.86, 0.06, -2.02]],
+  "mesin-cuci": [[2.86, 0.42, -2.2], [2.86, 0.1, -2.17], [2.9, 0.015, -1.9], [2.92, 0.015, -1.2], [2.78, 0.03, -0.7]]
+};
+
+function createWiring(root) {
+  const plate = paint("#ffffff", { roughness: 0.4 });
+  const hole = paint("#4a5551");
+  return Object.entries(cableRoutes).map(([id, path]) => {
+    const [x, y] = path[0];
+    add(root, roundedBox(0.17, 0.17, 0.025, 0.02), plate, [x, y, -2.236]);
+    add(root, cylinder(0.055, 0.055, 0.012, 24), paint("#e4e9e5"), [x, y, -2.222], [Math.PI / 2, 0, 0]);
+    [-0.02, 0.02].forEach((offset) => add(root, cylinder(0.008, 0.008, 0.014, 10), hole, [x + offset, y, -2.218], [Math.PI / 2, 0, 0]));
+    add(root, roundedBox(0.06, 0.07, 0.06, 0.015), paint("#26302f"), [x, y, -2.19]);
+    return { id, flow: createPowerLines(root, [[{ path }]]) };
+  });
+}
+
 export function createRoomScene(container, getActive, onToggle) {
   const stage = createStage(container, {
     label: "Ruangan rumah 3D. Klik lampu, kipas, televisi, kulkas, atau mesin cuci untuk menyalakan dan mematikannya.",
@@ -486,6 +508,7 @@ export function createRoomScene(container, getActive, onToggle) {
   const { root, sun } = stage;
   const curtains = createShell(root);
   const { cat, body, tail, leaves } = createDecor(root);
+  const wiring = createWiring(root);
   const devices = {
     lampu: createLampModel(root),
     kipas: createFanModel(root),
@@ -513,6 +536,7 @@ export function createRoomScene(container, getActive, onToggle) {
       device.object.scale.setScalar(device.lift);
       device.update(device.power, realDelta, time, isOn);
     });
+    wiring.forEach(({ id, flow }) => flow(delta, devices[id].power * 0.8));
     curtains.forEach(({ curtain, base }, side) => {
       const { array } = curtain.geometry.attributes.position;
       for (let index = 0; index < array.length; index += 3) {
