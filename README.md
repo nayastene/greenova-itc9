@@ -107,7 +107,22 @@ Tim mengembangkan situs ini dari [prototipe GREENOVA](https://inquisitive-taffy-
 | Peran | Kontribusi |
 | --- | --- |
 | Konsep dan desain (1 anggota) | Menentukan konsep situs, meriset materi, merancang tampilan dan visualisasi, serta mengarahkan penerapan desain. |
-| Informasi dan prototipe (2 anggota) | Bersama-sama menyusun informasi edukatif dan membangun prototipe situs. |
+| Informasi dan prototipe · [@darys-gm](https://github.com/darys-gm) dan [@Fauzank216](https://github.com/Fauzank216) | Bersama-sama menyusun informasi edukatif dan membangun prototipe situs. |
+
+<details>
+<summary>Contoh materi dari prototipe awal</summary>
+
+**Kuis energi**
+
+> Sumber energi mana yang memanfaatkan panas dari dalam bumi?
+
+Pilihan jawaban meliputi Biomassa, Geotermal, dan Hidro.
+
+**Simulator panel surya**
+
+> Asumsi: panel 550 Wp seluas 2,6 m², efisiensi sistem 80%, 30 hari.
+
+</details>
 
 ## Pernyataan penggunaan AI
 
