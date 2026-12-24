@@ -1,8 +1,10 @@
 import {
   add, animateSway, bake, box, createRandom, crownsOf, cylinder, glass, group, instances, lathe, linear, metal,
-  paint, pipe, roughen, roundedBox
+  paint, pipe, rod, roughen, roundedBox
 } from "../models.js";
-import { createSlab, createGround, createFlow, createSteam, createPylon, createCable, createTransformer, plantTrees, scatterGrass } from "./parts.js";
+import { createPole, createPowerLines, createPylon, createTransformer, createWallBushings } from "./grid.js";
+import { createHall } from "./hall.js";
+import { createCustomer, createSlab, createGround, createFlow, createSteam, createWorker, plantTrees, scatterGrass } from "./parts.js";
 import { damp } from "../three-utils.js";
 
 function createSilo(parent, x, z, height) {
@@ -49,10 +51,10 @@ function createTruck(parent, x, z, rotation) {
 
 export function buildBiomass(root) {
   createGround(root, 7.8, 5);
-  const trees = plantTrees(root, [["tree", -3.4, -1.9, 1.1], ["palm", -2.6, -2.05, 0.95], ["tree", 3.45, -1.95, 1], ["pine", 3.45, 1.85, 0.8]]);
+  const trees = plantTrees(root, [["tree", -3.4, -1.9, 1.1], ["palm", -2.6, -2.05, 0.95], ["tree", 3.45, -1.95, 1], ["pine", -3.6, 0.2, 0.75]]);
   scatterGrass(root, 7.8, 5, 360, (x, z) => (Math.abs(x) < 3 && z < 1.4 && z > -1.7) || Math.abs(z - 1.75) < 0.45);
-  add(root, box(6.5, 0.02, 0.72), paint("#8b9290", { roughness: 1 }), [0, 0.008, 1.75]).castShadow = false;
-  for (let index = 0; index < 9; index += 1) add(root, box(0.3, 0.004, 0.035), paint("#f3f0e2"), [-2.8 + index * 0.7, 0.021, 1.75]).castShadow = false;
+  add(root, box(5.6, 0.02, 0.72), paint("#8b9290", { roughness: 1 }), [-0.95, 0.008, 1.75]).castShadow = false;
+  for (let index = 0; index < 7; index += 1) add(root, box(0.3, 0.004, 0.035), paint("#f3f0e2"), [-3.3 + index * 0.78, 0.021, 1.75]).castShadow = false;
   createSlab(root, 5.9, 2.9, 0.06, paint("#b9bfb8", { roughness: 1 }), 0, 0.03);
 
   const random = createRandom(88);
@@ -112,12 +114,6 @@ export function buildBiomass(root) {
   const steam = createSteam(root, [0.95, 2.95, -1.2], 11, 0.2, 1.5, "#f4f6f4");
 
   const hall = group(root, [2.05, 0, -0.1]);
-  add(hall, box(1.55, 0.1, 1.4), paint("#8f9a95"), [0, 0.05, 0]);
-  add(hall, box(1.5, 1.15, 0.05), wall, [0, 0.65, -0.65]);
-  const shell = add(hall, box(1.5, 1.12, 1.3), glass("#d9f1f3", 0.16), [0, 0.66, 0]);
-  shell.castShadow = false;
-  add(hall, box(1.66, 0.07, 0.75), paint("#38786a"), [0, 1.25, -0.4]);
-  [[-0.75, 0.65], [0.75, 0.65]].forEach(([x, z]) => add(hall, box(0.035, 1.14, 0.035), paint("#38786a"), [x, 0.66, z]));
   const turbine = group(hall, [-0.3, 0.52, 0.1]);
   add(hall, box(1.2, 0.14, 0.4), paint("#c3c7c0"), [0, 0.17, 0.1]);
   add(turbine, cylinder(0.03, 0.03, 1.1, 14), metal(), [0.3, 0, 0], [0, 0, Math.PI / 2]);
@@ -137,23 +133,71 @@ export function buildBiomass(root) {
   const steamRoute = [[0.55, 1.9, 0.1], [0.55, 2.15, 0.1], [1.4, 2.15, 0.1], [1.5, 1.7, 0.1], [1.5, 0.78, 0.1]];
   pipe(steamRoute, 0.05, steel, root);
   const steamFlow = createFlow(root, steamRoute.map(([x, y, z]) => [x, y, z + 0.055]), 16, "#ff9d4d", 0.032);
-  createTransformer(root, 3.25, 0.55, 0);
-  createPylon(root, 3.3, -0.75, 2);
-  createCable(root, [3.25, 0.62, 0.55], [3.05, 1.5, -0.75], 0.05);
+  const hallDetail = createHall(root, { position: [2.05, 0, -0.1], width: 1.6, depth: 1.4, height: 1.16, label: "PLTBm" });
+  const transformer = createTransformer(root, [3.38, 0, -0.95], -Math.PI / 2, 0.9);
+  const { hooks } = createPylon(root, [3.38, 0, 0.2], 2.1, Math.PI);
+  const wallPoints = createWallBushings(root, [2.885, 0.78, -0.55], Math.PI / 2, 0.11);
+  const customer = createCustomer(root, 3.1, 1.85, -0.1, 0.42);
+  const pole = createPole(root, [3.5, 0, 1.25], 1.0, Math.PI, true);
+  const electricity = createPowerLines(root, [
+    [{ path: [[2.74, 0.52, -0.02], [2.8, 0.7, -0.3], [2.83, 0.78, -0.55]] }],
+    wallPoints.map((point, index) => [point, transformer.low[index], 0.05]),
+    hooks.map((hook, index) => [transformer.high[index], hook, 0.05]),
+    hooks.map((hook, index) => [hook, pole.hooks[index], 0.08]),
+    [[pole.hooks[2], customer.entry, 0.04]]
+  ]);
+
+  const pipeSteel = metal("#9aa9ad", 0.4);
+  const yellow = paint("#e9ae24", { roughness: 0.5 });
+  add(boiler, box(1.36, 0.025, 0.24), metal("#7f8b8e"), [0, 1.24, 0.57]);
+  for (let index = 0; index < 10; index += 1) rod(boiler, [-0.66 + index * 0.1467, 1.25, 0.68], [-0.66 + index * 0.1467, 1.42, 0.68], 0.006, yellow, 5);
+  [1.34, 1.42].forEach((y) => rod(boiler, [-0.67, y, 0.68], [0.67, y, 0.68], 0.006, yellow, 5));
+  [-0.5, 0, 0.5].forEach((x) => rod(boiler, [x, 1.05, 0.46], [x, 1.23, 0.67], 0.008, pipeSteel, 5));
+  [[0.58, "#c0392b"], [0.52, "#2f7fc4"]].forEach(([x, color], index) => {
+    pipe([[x, 0.1, 0.5], [x, 1.1, 0.5], [x - 0.1, 1.16, 0.5], [-0.45, 1.16 - index * 0.05, 0.5]], 0.016, paint(color, { roughness: 0.4 }), boiler);
+  });
+  [-0.36, -0.12, 0.12, 0.36].forEach((x) => {
+    add(boiler, cylinder(0.05, 0.05, 0.02, 20), paint("#f7f4ea"), [x, 1.56, 0.47], [Math.PI / 2, 0, 0]);
+    add(boiler, new THREE.TorusGeometry(0.052, 0.008, 8, 24), pipeSteel, [x, 1.56, 0.48]);
+    add(boiler, box(0.006, 0.04, 0.006), paint("#cf4a3a"), [x + 0.01, 1.57, 0.485], [0, 0, -0.6]);
+  });
+  add(boiler, cylinder(0.17, 0.17, 0.9, 26), metal("#c9d1d4", 0.35), [0, 2.02, -0.3], [0, 0, Math.PI / 2]);
+  [-0.3, 0.3].forEach((x) => add(boiler, box(0.05, 0.14, 0.24), pipeSteel, [x, 1.93, -0.3]));
+
+  const filter = group(root, [0.35, 0, -1.3]);
+  add(filter, box(0.7, 0.62, 0.5), paint("#cdd6d2"), [0, 0.82, 0]);
+  [-0.18, 0.18].forEach((x) => add(filter, new THREE.ConeGeometry(0.2, 0.32, 4), paint("#aeb9b3"), [x, 0.36, 0], [Math.PI, Math.PI / 4, 0]));
+  [-0.32, 0.32].forEach((x) => [-0.22, 0.22].forEach((z) => add(filter, cylinder(0.016, 0.016, 0.52, 8), pipeSteel, [x, 0.26, z])));
+  pipe([[0.65, 0.95, -1.3], [0.8, 0.95, -1.28], [0.95, 0.95, -1.2]], 0.09, metal("#b8c3c5"), root, 16);
+  for (let step = 0; step < 24; step += 1) rod(chimney, [-0.035, 0.2 + step * 0.1, 0.215 - step * 0.0028], [0.035, 0.2 + step * 0.1, 0.215 - step * 0.0028], 0.005, yellow, 4);
+  [-0.035, 0.035].forEach((x) => rod(chimney, [x, 0.1, 0.217], [x, 2.6, 0.147], 0.006, yellow, 5));
+  add(chimney, cylinder(0.24, 0.24, 0.02, 24), pipeSteel, [0, 2.2, 0]);
+  add(chimney, new THREE.TorusGeometry(0.24, 0.006, 6, 30), yellow, [0, 2.32, 0], [Math.PI / 2, 0, 0]);
+
+  const loader = createWorker(root, [-2.0, 0, 1.15], 2.2);
+  const guard = createWorker(root, [-0.45, 1.245, 0.62], 0, "#c8e04a");
 
   let travel = 0;
   let spin = 0;
-  bake(root, [...crownsOf(trees), turbine, ...flames]);
+  bake(root, [...crownsOf(trees), ...hallDetail.moving, ...loader.moving, ...guard.moving, turbine, ...flames]);
   return {
     pins: [
       { at: [-2.65, 0.85, 0.55], title: "Bahan baku", text: "Serpihan kayu, sekam padi, dan ampas tebu dikeringkan dulu supaya terbakar lebih sempurna." },
       { at: [0.25, 0.62, 0.8], title: "Tungku dan ketel", text: "Panas dari tungku mendidihkan air di ketel. Hasilnya uap bertekanan tinggi." },
       { at: [1.95, 0.9, 0.35], title: "Turbin uap", text: "Uap mendorong barisan sudu sampai poros berputar cepat dan menggerakkan generator." },
-      { at: [0.95, 2.6, -1.2], title: "Cerobong dan penyaring", text: "Gas buang disaring sebelum dilepas supaya debu dan abu tidak mencemari udara." }
+      { at: [0.95, 2.6, -1.2], title: "Cerobong dan penyaring", text: "Gas buang disaring sebelum dilepas supaya debu dan abu tidak mencemari udara." },
+      { at: [3.38, 1.15, 0.25], title: "Jaringan listrik", text: "Listrik dari generator naik tegangan di trafo, lewat tiang transmisi, lalu menyalakan rumah." }
     ],
     glow: { color: "#ff8a3c", at: [0.25, 0.6, 1.15], strength: (level, time) => level * (1.5 + Math.sin(time * 11) * 0.25) },
     update({ delta, time, level, power }) {
       travel += delta * level * 0.22;
+      electricity(delta, power);
+      hallDetail.update(time, power);
+      customer.update(delta, power);
+      loader.swing(time * 0.6, 0.5);
+      guard.worker.position.x = 0.25 + Math.sin(time * 0.35) * 0.55;
+      guard.worker.rotation.y = Math.cos(time * 0.35) > 0 ? Math.PI / 2 : -Math.PI / 2;
+      guard.swing(time, Math.min(Math.abs(Math.cos(time * 0.35)) * 3, 1));
       for (let index = 0; index < 24; index += 1) {
         const ratio = (travel + index / 24) % 1;
         helper.position.set(Math.sin(index * 4.7) * 0.07, 0.055, (ratio - 0.5) * beltLength);
