@@ -106,7 +106,7 @@ Tim mengembangkan situs ini dari [prototipe GREENOVA](https://inquisitive-taffy-
 
 | Peran | Kontribusi |
 | --- | --- |
-| Konsep dan desain [@nayastene](https://github.com/nayastene) | Menentukan konsep situs, meriset materi, merancang tampilan dan visualisasi, serta mengarahkan penerapan desain. |
+| Konsep dan desain [@nayastene](https://github.com/nayastene), [@darys-gm](https://github.com/darys-gm) dan [@Fauzank216](https://github.com/Fauzank216) | Menentukan konsep situs, meriset materi, merancang tampilan dan visualisasi, serta mengarahkan penerapan desain. |
 | Informasi dan prototipe · [@darys-gm](https://github.com/darys-gm) dan [@Fauzank216](https://github.com/Fauzank216) | Bersama-sama menyusun informasi edukatif dan membangun prototipe situs. |
 
 <details>
