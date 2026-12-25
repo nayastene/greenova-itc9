@@ -123,7 +123,3 @@ Pilihan jawaban meliputi Biomassa, Geotermal, dan Hidro.
 > Asumsi: panel 550 Wp seluas 2,6 m², efisiensi sistem 80%, 30 hari.
 
 </details>
-
-## Pernyataan penggunaan AI
-
-Tim menggunakan Claude dari Anthropic untuk menghasilkan kode situs dalam repositori ini berdasarkan prototipe dan arahan desain tim. Kode tersebut mencakup pembuatan model 3D, penerapan interaksi pengguna, dan penyempurnaan tampilan situs.
