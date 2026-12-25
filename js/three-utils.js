@@ -3,6 +3,15 @@ import { clamp, reducedMotion } from "./ui.js";
 
 export const damp = (from, to, speed, delta) => from + (to - from) * (1 - Math.exp(-speed * delta));
 
+const qualityLevels = [
+  { ratio: 2, shadowEvery: 1 },
+  { ratio: 1.5, shadowEvery: 2 },
+  { ratio: 1.25, shadowEvery: 3 }
+];
+const isTouch = matchMedia("(pointer: coarse)").matches;
+const SLOW_FRAME = 1 / 45;
+let quality = isTouch ? 1 : 0;
+
 export const isDark = () => document.documentElement.dataset.theme === "dark";
 
 function createEnvironment(renderer) {
@@ -52,11 +61,12 @@ export function createStage(container, options) {
   const { label, position, target = [0, 0, 0], fov = 32, aspect = 1.2, shadow = 8, canRotate = true, onFrame } = options;
 
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, qualityLevels[quality].ratio));
+  renderer.debug.checkShaderErrors = false;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = isTouch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
   const canvas = renderer.domElement;
   canvas.tabIndex = 0;
@@ -78,7 +88,7 @@ export function createStage(container, options) {
   const sun = new THREE.DirectionalLight(0xfff0d2, 2.1);
   sun.position.set(6, 10, 7);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.setScalar(isTouch ? 1024 : 2048);
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.025;
   sun.shadow.radius = 4;
@@ -96,6 +106,9 @@ export function createStage(container, options) {
   let frame = 0;
   let previous = 0;
   let isWarm = false;
+  let stageQuality = quality;
+  let frameCount = 0;
+  let slowTime = 0;
   let waiting = null;
   let nightAmount = isDark() ? 1 : 0;
   let intro = 0;
@@ -262,15 +275,41 @@ export function createStage(container, options) {
 
   stage.prepare = () => {
     isWarm = false;
+    renderer.shadowMap.autoUpdate = true;
   };
+
+  stage.breathe = () => {
+    stage.isBuilding = true;
+    return new Promise((resolve) => setTimeout(resolve, 16));
+  };
+
+  stage.finish = () => {
+    stage.isBuilding = false;
+  };
+
+  function adaptQuality(gap) {
+    slowTime = clamp(slowTime + (gap > SLOW_FRAME ? gap : -gap), 0, 2);
+    if (slowTime > 1.2 && quality < qualityLevels.length - 1) {
+      quality += 1;
+      slowTime = 0;
+    }
+    if (stageQuality !== quality) {
+      stageQuality = quality;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, qualityLevels[quality].ratio));
+    }
+    const isTurning = drag.active || Math.abs(view.speed) > 0.002 || intro < 1;
+    frameCount += 1;
+    renderer.shadowMap.autoUpdate = isTurning || frameCount % qualityLevels[quality].shadowEvery === 0;
+  }
 
   function render(now) {
     frame = requestAnimationFrame(render);
-    if (!isWarm && !warmUp()) {
+    if (stage.isBuilding || (!isWarm && !warmUp())) {
       previous = now;
       return;
     }
-    const delta = clamp((now - previous) / 1000, 0, 0.05);
+    const gap = (now - previous) / 1000;
+    const delta = clamp(gap, 0, 0.05);
     previous = now;
     const motion = reducedMotion.matches ? 0.15 : 1;
     stage.time += delta * motion;
@@ -284,6 +323,7 @@ export function createStage(container, options) {
       root.rotation.y = view.yaw + Math.sin(stage.time * 0.22) * 0.12 * (1 - focus) - (1 - intro) ** 3 * 0.9;
     }
 
+    adaptQuality(gap);
     applyNight(delta);
     placeCamera(delta);
     windTime.value = stage.time;
