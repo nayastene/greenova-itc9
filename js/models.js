@@ -21,6 +21,25 @@ export function paint(color, options = {}) {
   material.color.copy(linear(color));
   if (emissive) material.emissive.copy(linear(emissive));
   if (canShare) sharedPaints.set(key, material);
+  material.userData.isPlain = canShare;
+  return material;
+}
+
+const blends = new Map();
+
+function blendMaterial(shadowSide) {
+  if (blends.has(shadowSide)) return blends.get(shadowSide);
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  material.shadowSide = shadowSide;
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = `attribute vec3 surface;\nvarying vec3 vSurface;\n${shader.vertexShader}`
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSurface = surface;");
+    shader.fragmentShader = `varying vec3 vSurface;\n${shader.fragmentShader}`
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurface.x;")
+      .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurface.y;")
+      .replace("#include <envmap_physical_pars_fragment>", THREE.ShaderChunk.envmap_physical_pars_fragment.replace(/envMapIntensity/g, "vSurface.z"));
+  };
+  blends.set(shadowSide, material);
   return material;
 }
 
@@ -123,22 +142,25 @@ export function instances(parent, geometry, material, items) {
   return mesh;
 }
 
-function mergeGeometries(meshes, toRoot) {
+function mergeGeometries(meshes, toRoot, isPlain) {
   const countOf = ({ index, attributes }) => (index ? index.count : attributes.position.count);
   const total = meshes.reduce((sum, { geometry }) => sum + countOf(geometry), 0);
   const positions = new Float32Array(total * 3);
   const normals = new Float32Array(total * 3);
-  const uvs = new Float32Array(total * 2);
-  const colors = meshes[0].geometry.attributes.color ? new Float32Array(total * 3) : null;
+  const uvs = isPlain ? null : new Float32Array(total * 2);
+  const colors = isPlain || meshes[0].geometry.attributes.color ? new Float32Array(total * 3) : null;
+  const surfaces = isPlain ? new Float32Array(total * 3) : null;
   const matrix = new THREE.Matrix4();
   const normalMatrix = new THREE.Matrix3();
   let target = 0;
 
-  meshes.forEach(({ geometry, matrixWorld }) => {
+  meshes.forEach(({ geometry, material, matrixWorld }) => {
     const { position, normal, uv, color } = geometry.attributes;
     const m = matrix.multiplyMatrices(toRoot, matrixWorld).elements;
     const n = normalMatrix.getNormalMatrix(matrix).elements;
     const count = countOf(geometry);
+    const tint = isPlain ? material.color : { r: 1, g: 1, b: 1 };
+    const hasColor = color && (!isPlain || material.vertexColors);
     for (let step = 0; step < count; step += 1, target += 1) {
       const source = geometry.index ? geometry.index.array[step] : step;
       const [from, to] = [source * 3, target * 3];
@@ -158,19 +180,29 @@ function mergeGeometries(meshes, toRoot) {
       normals[to] = nx / length;
       normals[to + 1] = ny / length;
       normals[to + 2] = nz / length;
-      if (uv) {
+      if (uvs && uv) {
         uvs[target * 2] = uv.array[source * 2];
         uvs[target * 2 + 1] = uv.array[source * 2 + 1];
       }
-      if (colors) colors.set([color.array[from], color.array[from + 1], color.array[from + 2]], to);
+      if (colors) {
+        colors[to] = tint.r * (hasColor ? color.array[from] : 1);
+        colors[to + 1] = tint.g * (hasColor ? color.array[from + 1] : 1);
+        colors[to + 2] = tint.b * (hasColor ? color.array[from + 2] : 1);
+      }
+      if (surfaces) {
+        surfaces[to] = material.roughness;
+        surfaces[to + 1] = material.metalness;
+        surfaces[to + 2] = material.envMapIntensity;
+      }
     }
   });
 
   const merged = new THREE.BufferGeometry();
   merged.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   merged.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
-  merged.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  if (uvs) merged.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
   if (colors) merged.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  if (surfaces) merged.setAttribute("surface", new THREE.BufferAttribute(surfaces, 3));
   return merged;
 }
 
@@ -186,7 +218,9 @@ export function bake(root, moving = []) {
     });
     const canMerge = node !== root && node.isMesh && !node.isInstancedMesh && !node.children.length && !node.material.transparent;
     if (!canMerge) return;
-    const key = `${node.material.uuid}${node.castShadow}${Boolean(node.geometry.attributes.color)}`;
+    const { material, castShadow, receiveShadow, geometry } = node;
+    const look = material.userData.isPlain ? `plain${material.shadowSide}` : `${material.uuid}${Boolean(geometry.attributes.color)}`;
+    const key = `${look}${castShadow}${receiveShadow}`;
     if (batches.has(key)) batches.get(key).push(node);
     else batches.set(key, [node]);
   };
@@ -195,7 +229,9 @@ export function bake(root, moving = []) {
   const toRoot = root.matrixWorld.clone().invert();
   batches.forEach((meshes) => {
     if (meshes.length < 2) return;
-    const merged = add(root, mergeGeometries(meshes, toRoot), meshes[0].material);
+    const { isPlain } = meshes[0].material.userData;
+    const material = isPlain ? blendMaterial(meshes[0].material.shadowSide) : meshes[0].material;
+    const merged = add(root, mergeGeometries(meshes, toRoot, isPlain), material);
     merged.castShadow = meshes[0].castShadow;
     merged.receiveShadow = meshes[0].receiveShadow;
     meshes.forEach((mesh) => mesh.parent.remove(mesh));
