@@ -495,7 +495,7 @@ function createWiring(root) {
   });
 }
 
-export function createRoomScene(container, getActive, onToggle) {
+export async function createRoomScene(container, getActive, onToggle) {
   const stage = createStage(container, {
     label: "Ruangan rumah 3D. Klik lampu, kipas, televisi, kulkas, atau mesin cuci untuk menyalakan dan mematikannya.",
     position: [3.4, 4.6, 10.6],
@@ -506,16 +506,19 @@ export function createRoomScene(container, getActive, onToggle) {
     onFrame: update
   });
   const { root, sun } = stage;
+  await stage.breathe();
   const curtains = createShell(root);
+  await stage.breathe();
   const { cat, body, tail, leaves } = createDecor(root);
+  await stage.breathe();
   const wiring = createWiring(root);
-  const devices = {
-    lampu: createLampModel(root),
-    kipas: createFanModel(root),
-    tv: createTelevision(root),
-    kulkas: createFridge(root),
-    "mesin-cuci": createWasher(root)
-  };
+  const makers = { lampu: createLampModel, kipas: createFanModel, tv: createTelevision, kulkas: createFridge, "mesin-cuci": createWasher };
+  const devices = {};
+  for (const [id, create] of Object.entries(makers)) {
+    await stage.breathe();
+    devices[id] = create(root);
+  }
+  await stage.breathe();
   Object.entries(devices).forEach(([id, device]) => {
     device.power = getActive(id) ? 1 : 0;
     device.lift = 1;
@@ -551,5 +554,6 @@ export function createRoomScene(container, getActive, onToggle) {
     leaves.rotation.z = Math.sin(time * 0.8) * 0.02;
   }
 
+  stage.finish();
   return stage;
 }

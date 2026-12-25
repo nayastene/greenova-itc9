@@ -35,7 +35,7 @@ function createScooter(parent, x, z, rotation) {
   add(scooter, new THREE.SphereGeometry(0.045, 14, 10), paint("#fff3cf", { emissive: "#ffe7a6", emissiveIntensity: 0.4 }), [0.24, 0.5, 0]);
 }
 
-export function createSolarScene(container, getState) {
+export async function createSolarScene(container, getState) {
   const stage = createStage(container, {
     label: "Rumah 3D dengan panel surya di atap. Jumlah panel mengikuti hitungan simulator.",
     position: [2.6, 6.1, 11.3],
@@ -47,6 +47,7 @@ export function createSolarScene(container, getState) {
   });
   const { root, scene, sun: sunLight } = stage;
 
+  await stage.breathe();
   const lawn = add(root, cylinder(3.75, 3.62, 0.26, 72), turfMaterial(3), [0, -0.13, 0]);
   lawn.castShadow = false;
   add(root, cylinder(3.6, 3.3, 0.42, 72), paint("#8a6242", { roughness: 1 }), [0, -0.46, 0]);
@@ -57,6 +58,7 @@ export function createSolarScene(container, getState) {
   root.add(house.group);
   const { slope, width: roofWidth, length: roofLength } = house.roof;
 
+  await stage.breathe();
   const tank = createWaterTank();
   tank.scale.setScalar(1.35);
   tank.position.set(2.35, 0, -1.55);
@@ -82,6 +84,7 @@ export function createSolarScene(container, getState) {
   add(battery, box(0.5, 0.05, 0.26), paint("#a9b0aa"), [0, 0.025, 0]);
   const cells = [0, 1, 2, 3].map((index) => add(battery, roundedBox(0.2, 0.055, 0.015, 0.006), paint("#58d69a", { emissive: "#3fe08f", emissiveIntensity: 1 }), [0, 0.26 + index * 0.085, 0.103]));
 
+  await stage.breathe();
   const trees = [[-2.85, -1.5, 1.35, createTree], [-3.05, 0.35, 0.85, createTree], [2.85, 0.3, 1.05, createPalm], [-1.6, -2.75, 1.1, createTree]].map(([x, z, size, create], index) => {
     const tree = create(size, index + 6);
     tree.position.set(x, 0, z);
@@ -93,6 +96,7 @@ export function createSolarScene(container, getState) {
     rock.position.set(x, 0.02, z);
     root.add(rock);
   });
+  await stage.breathe();
   createGrass(root, 420, 77, (random) => {
     const angle = random() * Math.PI * 2;
     const radius = Math.sqrt(random()) * 3.55;
@@ -106,6 +110,7 @@ export function createSolarScene(container, getState) {
     const angle = 0.75 + index * 0.084;
     add(root, new THREE.IcosahedronGeometry(0.045, 1), petals[index % 3], [Math.cos(angle) * 3.35, 0.1, Math.sin(angle) * 3.35]);
   }
+  await stage.breathe();
   bake(root, [...crownsOf(trees), pointer, ...cells]);
 
   const holder = group(slope, [0, 0.13, 0]);
@@ -237,5 +242,6 @@ export function createSolarScene(container, getState) {
     animateSway(trees, time);
   }
 
+  stage.finish();
   return stage;
 }

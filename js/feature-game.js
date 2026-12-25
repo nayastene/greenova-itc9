@@ -102,7 +102,7 @@ export function initGame() {
   startGame();
   mountWhenNear(find("#game-stage"), async (container) => {
     await document.fonts.load("800 200px 'Bricolage Grotesque'", "Organik").catch(() => {});
-    scene = createWasteScene(container, WASTE_CATEGORIES, answer);
+    scene = await createWasteScene(container, WASTE_CATEGORIES, answer);
     if (!game.answered) scene.setItem(game.items[game.round]);
   });
 }

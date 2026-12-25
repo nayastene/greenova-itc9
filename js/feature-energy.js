@@ -80,8 +80,8 @@ export function initEnergy() {
   document.addEventListener("pilihenergi", (event) => selectEnergy(event.detail.id));
 
   selectEnergy(active.id);
-  mountWhenNear(find("#energy-stage"), (container) => {
-    scene = createEnergyScene(container, () => state);
+  mountWhenNear(find("#energy-stage"), async (container) => {
+    scene = await createEnergyScene(container, () => state);
     scene.show(active.id);
   });
 }

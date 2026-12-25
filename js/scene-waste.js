@@ -160,7 +160,7 @@ function createLeafFall(parent) {
   };
 }
 
-export function createWasteScene(container, categories, onChoose) {
+export async function createWasteScene(container, categories, onChoose) {
   const stage = createStage(container, {
     label: "Game pilah sampah 3D. Seret sampah ke tong, atau klik tongnya.",
     position: [0, 3.6, 11.6],
@@ -172,7 +172,9 @@ export function createWasteScene(container, categories, onChoose) {
     onFrame: update
   });
   const { root, scene, canvas } = stage;
+  await stage.breathe();
   const trees = createPark(root);
+  await stage.breathe();
 
   const bins = categories.map(({ id, nama }, index) => {
     const model = createBin(id, nama);
@@ -181,8 +183,10 @@ export function createWasteScene(container, categories, onChoose) {
     root.add(model.bin);
     return model;
   });
+  await stage.breathe();
   const pigeons = [[4.3, 1.5, 2.6, "#a9b4bd"], [3.75, 1.95, 0.5, "#c9ced1"], [-4.3, 1.4, 0.3, "#9aa6b0"]].map(([x, z, turn, tone]) => createPigeon(root, x, z, turn, tone));
   const dropLeaves = createLeafFall(root);
+  await stage.breathe();
   bake(root, [...crownsOf(trees), ...pigeons.map(({ head }) => head), ...pigeons.map(({ bird }) => bird), ...bins.map(({ bin }) => bin), ...bins.map(({ lid }) => lid)]);
 
   const clouds = [[-5.2, 5.1, -9, 1.3], [4.6, 5.6, -10, 1.5]].map(([x, y, z, size]) => {
@@ -356,5 +360,6 @@ export function createWasteScene(container, categories, onChoose) {
     clouds.forEach(({ cloud, x }, index) => { cloud.position.x = x + Math.sin(time * 0.08 + index * 2) * 1.4; });
   }
 
+  stage.finish();
   return { setItem, throwInto, clear: () => { locked = true; } };
 }

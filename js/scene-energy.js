@@ -14,7 +14,7 @@ const builders = {
   geotermal: { build: buildGeothermal, lift: 0.35, scale: 1.12, maxYaw: 1.2 }
 };
 
-export function createEnergyScene(container, getState) {
+export async function createEnergyScene(container, getState) {
   const models = {};
   let current = null;
   let nextId = null;
@@ -32,6 +32,7 @@ export function createEnergyScene(container, getState) {
     onFrame: update
   });
 
+  await stage.breathe();
   const glow = new THREE.PointLight(0xffffff, 0, 3.4, 2);
   stage.root.add(glow);
 
@@ -96,5 +97,6 @@ export function createEnergyScene(container, getState) {
     clouds.forEach(({ cloud, x }, index) => { cloud.position.x = x + Math.sin(time * 0.1 + index * 2) * 0.7; });
   }
 
+  stage.finish();
   return { show };
 }

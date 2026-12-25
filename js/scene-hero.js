@@ -1,7 +1,7 @@
 import { createStage, damp } from "./three-utils.js";
 import {
   add, animateSway, bake, box, createCloud, createGlow, createGrass, createHouse, createPalm, createPine, createRandom, createRock,
-  createSolarPanel, createTree, createTurbine, createWaterTank, crownsOf, cylinder, flowTexture, group, linear, metal, paint, roughen,
+  createSolarPanel, createTree, createTurbine, createWaterTank, crownsOf, cylinder, flowTexture, group, instances, linear, metal, paint, roughen,
   roundedBox, solarMaterial, waterMaterial
 } from "./models.js";
 import { createPole, createPowerLines, createTransformer } from "./energy/grid.js";
@@ -144,23 +144,23 @@ function createWaterfall(parent) {
   const fall = add(parent, geometry, fallMaterial, [mouth.x, -0.16, mouth.z], [0, Math.PI / 2 - direction, 0]);
   fall.castShadow = false;
 
-  const drops = [];
   const dropMaterial = paint("#ffffff", { transparent: true, opacity: 0.75, roughness: 0.4 });
-  for (let index = 0; index < 26; index += 1) {
-    const drop = add(fall, new THREE.IcosahedronGeometry(0.03 + (index % 4) * 0.012, 1), dropMaterial);
-    drop.castShadow = false;
-    drops.push(drop);
-  }
+  const drops = instances(fall, new THREE.IcosahedronGeometry(0.03, 1), dropMaterial, Array.from({ length: 26 }, () => ({ position: [0, 0, 0] })));
+  drops.castShadow = false;
+  const helper = new THREE.Object3D();
   return {
     anchor: fall,
     update(time) {
       water.normalMap.offset.set(time * 0.018, time * -0.03);
       flow.offset.y = time * 0.55;
-      drops.forEach((drop, index) => {
-        const phase = (time * 0.55 + index / drops.length) % 1;
-        drop.position.set(Math.sin(index * 5.3) * 0.36 * (1 + phase * 0.4), -phase * phase * 3 - 0.05, Math.sqrt(phase) * 0.55 + 0.05 + (index % 3) * 0.04);
-        drop.scale.setScalar(1 - phase * 0.8);
-      });
+      for (let index = 0; index < drops.count; index += 1) {
+        const phase = (time * 0.55 + index / drops.count) % 1;
+        helper.position.set(Math.sin(index * 5.3) * 0.36 * (1 + phase * 0.4), -phase * phase * 3 - 0.05, Math.sqrt(phase) * 0.55 + 0.05 + (index % 3) * 0.04);
+        helper.scale.setScalar((1 - phase * 0.8) * (1 + (index % 4) * 0.4));
+        helper.updateMatrix();
+        drops.setMatrixAt(index, helper.matrix);
+      }
+      drops.instanceMatrix.needsUpdate = true;
     }
   };
 }
@@ -446,7 +446,7 @@ export function islandPower(hour) {
   };
 }
 
-export function createHeroScene(container, getHour) {
+export async function createHeroScene(container, getHour) {
   const palette = { day: linear("#fff3dc"), dusk: linear("#ff9d57"), night: linear("#9db9ff") };
   const swaying = [];
   let hour = getHour();
@@ -463,12 +463,15 @@ export function createHeroScene(container, getHour) {
   stage.manualLight = true;
   const { root, scene, sun, sky, renderer } = stage;
 
+  await stage.breathe();
   createIsland(root);
+  await stage.breathe();
   const waterfall = createWaterfall(root);
   const boat = createDock(root);
   createGarden(root);
   const laundry = createLaundry(root);
 
+  await stage.breathe();
   const place = (item, x, z, sink = 0) => {
     item.position.set(x, groundHeight(x, z) - sink, z);
     root.add(item);
@@ -484,6 +487,7 @@ export function createHeroScene(container, getHour) {
     return turbine;
   });
 
+  await stage.breathe();
   const house = createHouse();
   house.group.scale.setScalar(0.92);
   house.group.rotation.y = -0.22;
@@ -492,6 +496,7 @@ export function createHeroScene(container, getHour) {
   tank.scale.setScalar(1.25);
   place(tank, 3.9, -1.35, 0.03);
 
+  await stage.breathe();
   const surface = solarMaterial();
   const steel = metal("#aeb8ba", 0.45);
   const arrays = group(root);
@@ -513,6 +518,7 @@ export function createHeroScene(container, getHour) {
     });
   });
 
+  await stage.breathe();
   const atGround = (x, z, lift = 0.02) => [x, groundHeight(x, z) + lift, z];
   const trench = (from, to) => ({
     path: Array.from({ length: 11 }, (_, index) => atGround(from[0] + ((to[0] - from[0]) * index) / 10, from[1] + ((to[1] - from[1]) * index) / 10))
@@ -532,6 +538,7 @@ export function createHeroScene(container, getHour) {
     [trench([0.92, 0.72], [1.42, 0.1])]
   ]);
 
+  await stage.breathe();
   [[-3.6, -1.15, 1.25], [-3.95, -0.1, 0.95], [3.6, -2.5, 1.2], [2.6, -3.35, 1.1], [3.95, 0.75, 0.85], [-3.2, -2.55, 1.05]].forEach(([x, z, size], index) => place(createTree(size, index + 1), x, z, 0.03));
   [[-0.5, -3.95, 1.25], [-2.55, -3.6, 1.35], [-3.35, 0.65, 0.85], [1.75, -4, 1.15]].forEach(([x, z, size], index) => place(createPine(size, index + 3), x, z, 0.03));
   [[3.25, 2.35, 1.2], [2.55, 3.35, 0.95]].forEach(([x, z, size], index) => {
@@ -552,6 +559,7 @@ export function createHeroScene(container, getHour) {
 
   const lamps = [createLamp(root, 1.02, 1.85), createLamp(root, 2.1, 3.0)];
 
+  await stage.breathe();
   const isOpenField = (x, z) =>
     Math.hypot(x, z) < 4.75 && Math.hypot(x - POND.x, z - POND.z) > POND.radius * 1.18 && streamDistance(x, z) > 0.62 &&
     !(Math.abs(x - 2.25) < 1.55 && Math.abs(z + 0.75) < 1.25) && !(z > 0.7 && Math.abs(x - 1.55) < 0.55) && !(Math.abs(x - 0.1) < 0.75 && Math.abs(z - 2.85) < 0.55);
@@ -571,6 +579,7 @@ export function createHeroScene(container, getHour) {
     add(root, new THREE.IcosahedronGeometry(0.04, 0), petals[index % 3], [x, groundHeight(x, z) + 0.13, z]).castShadow = false;
   }
 
+  await stage.breathe();
   const clouds = [[-4.3, 4.7, -2.6, 1.05], [4.1, 4.9, -3.4, 1.25], [1.2, 6.3, -6, 0.9]].map(([x, y, z, size]) => {
     const cloud = createCloud(size);
     cloud.position.set(x, y, z);
@@ -654,10 +663,12 @@ export function createHeroScene(container, getHour) {
     });
   }
 
+  await stage.breathe();
   bake(root, [...crownsOf(swaying), ...turbines.map(({ rotor }) => rotor), boat, ...laundry.map(({ cloth }) => cloth)]);
   const movePondLife = createPondLife(root);
   const butterflies = createButterflies(root);
   const moveFireflies = createFireflies(root);
   updateLight();
+  stage.finish();
   return stage;
 }
